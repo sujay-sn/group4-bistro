@@ -29,3 +29,9 @@ __pycache__/
 
 # Submission zips are rebuilt from the repo, so don't commit them
 milestones/**/*.zip
+# Course material stays local (the repo is public)
+reference/**/*.pdf
+reference/**/*.ppt
+reference/**/*.pptx
+reference/**/*.doc
+reference/**/*.docx

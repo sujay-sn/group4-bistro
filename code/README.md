@@ -79,8 +79,8 @@ mvnw.cmd test                 # Windows
 ## Project structure
 
 ```
-backend/src/main/java/edu/neu/csye6300/
-  Driver.java          entry point (only class with main)
+backend/src/main/java/com/group4bistro/
+  BistroApplication.java   entry point (only class with main)
   api/                 REST controllers and response objects
   facade/              RestaurantFacade, the single entry point
   domain/              all design patterns, plain Java with no Spring
@@ -89,5 +89,5 @@ backend/src/main/java/edu/neu/csye6300/
   demo/                startup console demo
 frontend/src/
   pages/  components/  api/
-docs/                  UML diagrams and changelog
+docs/                  architecture.md, uml/ (class diagram), CHANGELOG.md
 ```

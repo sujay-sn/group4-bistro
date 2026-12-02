@@ -1,6 +1,6 @@
 # Shared interfaces
 
-These already exist in `code/backend/src/main/java/edu/neu/csye6300/domain/` and compile. Code against them from day one. You may add methods; don't rename or remove existing ones without telling the team.
+These already exist in `code/backend/src/main/java/com/group4bistro/domain/` and compile. Code against them from day one. You may add methods; don't rename or remove existing ones without telling the team.
 
 ## Menu (Sujay), implemented
 

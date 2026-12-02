@@ -23,12 +23,12 @@ Milestone 2 patterns can be started early, but they are presented as Milestone 2
 
 Don't implement a pattern in someone else's area without telling them, so every pattern has one clear owner for grading.
 
-## Course conventions (required by the professor)
+## Code conventions
 
-- Base package is `edu.neu.csye6300`. Sub-packages go under it.
-- Only `Driver.java` has a `main` method.
+- Base package is `com.group4bistro`. Sub-packages go under it.
+- Only `BistroApplication.java` has a `main` method.
 - Access modifiers are `public` or `private` only. No `protected`, and no package-private (always write a modifier). Enum constructors are written as `private`. Abstract classes use `public` constructors and `public abstract` methods.
-- Demo console output and code comments must not use numbered step labels like "1." or "Step 2".
+- Demo console output and code comments must not use numbered step labels like "1." or "Step 2" (the professor's preference).
 
 ## Architecture rules
 

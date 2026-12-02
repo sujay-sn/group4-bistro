@@ -8,11 +8,11 @@
 		<version>4.1.3</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>edu.neu.csye6300</groupId>
-	<artifactId>restaurant</artifactId>
+	<groupId>com.group4bistro</groupId>
+	<artifactId>bistro-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>restaurant</name>
-	<description>Group4 Restaurant Ordering System</description>
+	<name>Group 4 Bistro</name>
+	<description>Group 4 Bistro: restaurant ordering system built on GoF design patterns</description>
 	<url/>
 	<licenses>
 		<license/>

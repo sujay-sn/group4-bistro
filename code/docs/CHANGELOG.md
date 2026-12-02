@@ -4,6 +4,8 @@ Running log of design and code changes. Milestone 2 asks for "what changed since
 
 ## Milestone 1
 
+- Renamed the base package from `edu.neu.csye6300` to `com.group4bistro` and the entry point from `Driver` to `BistroApplication`; Maven coordinates are now `com.group4bistro:bistro-backend`. The demo switch is `bistro.demo.enabled`.
+
 - Final pattern plan: two patterns per member in Milestone 1 (Composite, Factory Method, Builder, Decorator, Command, Observer, Strategy, Adapter) and one each in Milestone 2 (Facade, State, Singleton, Template Method). Menu State and Prototype are now stretch goals.
 
 - Rebalanced patterns to three per member. Singleton moves from the menu factories to the Kitchen (Ganesh); the item factories are now plain Factory Method creators. Order State (Sakshi) and Template Method checkout (Thejashvi) move into Milestone 1. Added the OrderState shared contract.
