@@ -500,10 +500,8 @@ starterCategory.add(starters.createItem("S101", "Garlic Bread",
     story.append(KeepTogether([section("Team Contributions"), table([
         ["Member", "Contribution"],
         ["Sujay Sanakka Nagarajappa",
-         "Milestone 1: Composite and Factory Method (menu subsystem). Project setup (Spring Boot backend, "
-         "React and Vite frontend, repository layout); `RestaurantFacade` foundation and the menu REST API; "
-         "shared interfaces for every subsystem; startup demo framework; React menu page; README; UML class "
-         "diagram and tech stack sections; document build and final submission. Milestone 2: Facade"],
+         "Milestone 1: Composite and Factory Method (menu subsystem); `RestaurantFacade` foundation and "
+         "the menu REST API; shared interfaces for every subsystem. Milestone 2: Facade"],
         ["Sakshi Deelip Sawant",
          "Milestone 1: Builder and Decorator (order subsystem with `OrderBuilder` and add-on decorators); "
          "order REST API; order demo; Builder and Decorator sections. Milestone 2: State (order lifecycle)"],
