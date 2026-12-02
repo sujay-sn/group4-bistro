@@ -1,0 +1,57 @@
+# AGENTS.md: Group 4 Restaurant Ordering System
+
+Working rules for everyone on the team, and for any AI coding assistant helping us. Read this before writing code.
+
+## Project
+
+CSYE 6300 (Software Design Patterns) final project. A restaurant ordering system whose main purpose is to show GoF design patterns implemented by hand and working together. Grading cares about the patterns being visible and correctly applied, so clarity beats cleverness.
+
+- Repo root is the `Final Project` folder. Code lives in `code/` (backend in `code/backend`, frontend in `code/frontend`).
+- `internal/` holds planning docs and contracts: `internal/implementation-plan.md`, `internal/contracts/`.
+- `milestones/` holds what we submit; `internal/m1-doc/` rebuilds the Milestone 1 PDF.
+
+## Pattern ownership (three patterns each)
+
+| Member | Patterns | Packages |
+|---|---|---|
+| Sujay | Composite, Factory Method, Facade | `domain/menu`, `facade`, `api/Menu*`, `persistence`, `demo` framework, README |
+| Sakshi | Builder, Decorator, State (order lifecycle) | `domain/order`, order endpoints |
+| Ganesh | Command, Observer, Singleton (Kitchen) | `domain/kitchen`, kitchen endpoints |
+| Thejashvi | Strategy, Adapter, Template Method (checkout flow) | `domain/pricing`, `domain/payment`, `domain/checkout`, checkout endpoints |
+
+Don't implement a pattern in someone else's area without telling them, so every pattern has one clear owner for grading.
+
+## Course conventions (required by the professor)
+
+- Base package is `edu.neu.csye6300`. Sub-packages go under it.
+- Only `Driver.java` has a `main` method.
+- Access modifiers are `public` or `private` only. No `protected`, and no package-private (always write a modifier). Enum constructors are written as `private`. Abstract classes use `public` constructors and `public abstract` methods.
+- Demo console output and code comments must not use numbered step labels like "1." or "Step 2".
+
+## Architecture rules
+
+- `domain/` is plain Java. **No Spring imports** in `domain/`, ever. This is where every design pattern lives, so the grader can read each pattern without framework noise.
+- Spring annotations belong in `api/`, `facade/`, `persistence/`, `demo/`, and `config/` only.
+- Controllers stay thin and call `RestaurantFacade`. They never reach into domain packages to do work.
+- Storage always sits behind an interface in `persistence/` (for example `MenuRepository`). Milestone 1 uses in-memory implementations; Milestone 2 adds database-backed ones.
+- Don't put JPA annotations on pattern classes (Milestone 2). Use separate entity classes plus a mapper.
+- Each pattern class gets a short Javadoc naming the pattern and its role (for example "Decorator pattern: concrete decorator").
+- Shared contract files are marked `SHARED CONTRACT` in their Javadoc: you may **add** methods, but don't rename or remove existing ones without a team heads-up.
+
+## Startup demo
+
+Each person adds a class in `demo/` implementing `PatternDemo`, annotated `@Component` and `@Order(n)`. Order values: menu 10, orders 20, kitchen 30, pricing, payment and checkout 40. Demos call `RestaurantFacade`, not domain classes directly, wherever possible.
+
+## Git workflow
+
+- Branch per feature: `feature/<area>-<short-name>`, e.g. `feature/order-builder`.
+- Open a pull request into `main`; one teammate reviews before merging. Never push straight to `main`.
+- Run `mvnw test` (and `npm run build` if you touched the frontend) before opening a PR.
+- Add a line to `code/docs/CHANGELOG.md` whenever a class, interface, or endpoint changes shape.
+
+## Running locally
+
+- Backend: `cd code/backend` then `mvnw.cmd spring-boot:run` (Windows) or `./mvnw spring-boot:run`.
+- Frontend: `cd code/frontend`, `npm install`, `npm run dev`, open http://localhost:5173.
+- Tests: `mvnw.cmd test` in `code/backend`.
+- Milestone 1 PDF: `python internal/m1-doc/build_m1_pdf.py` (needs `pip install reportlab`), writes to `milestones/m1/`.

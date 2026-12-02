@@ -1,0 +1,13 @@
+# Changelog
+
+Running log of design and code changes. Milestone 2 asks for "what changed since Milestone 1", so add a line whenever a class, interface, or endpoint changes shape.
+
+## Milestone 1
+
+- Rebalanced patterns to three per member. Singleton moves from the menu factories to the Kitchen (Ganesh); the item factories are now plain Factory Method creators. Order State (Sakshi) and Template Method checkout (Thejashvi) move into Milestone 1. Added the OrderState shared contract.
+
+- Project skeleton: Spring Boot 4.1 backend (Java 21) and React 19 + Vite 8 frontend, with a Vite proxy for `/api`.
+- Menu subsystem: Composite menu tree (`MenuComponent`, `MenuCategory`, `MenuItem`), Factory Method with one factory per item type, `MenuSeeder`, `GET /api/menu` and `GET /api/menu/items/{id}`.
+- `RestaurantFacade` as the single entry point; `MenuRepository` interface with an in-memory implementation (database deferred to Milestone 2).
+- Shared contracts for teammates: `OrderItem`, `Order`, `OrderCommand`, `OrderObserver`, `OrderEvent`, `PricingStrategy`, `PaymentProcessor`, `PaymentResult`.
+- Startup console demo framework (`PatternDemo`, `PatternDemoRunner`) with the menu demo.

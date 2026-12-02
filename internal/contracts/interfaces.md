@@ -1,0 +1,71 @@
+# Shared interfaces
+
+These already exist in `code/backend/src/main/java/edu/neu/csye6300/domain/` and compile. Code against them from day one. You may add methods; don't rename or remove existing ones without telling the team.
+
+## Menu (Sujay), implemented
+
+- `MenuComponent`: `getId()`, `getName()`, `getDescription()`, `isCategory()`, `render(indent)`, `findItem(id)` returning `Optional<MenuItem>`, `countItems()`, `add`, `remove`, `getChildren()`
+- `MenuItem extends MenuComponent`: `getPrice()`, `isVegetarian()`, `getType()` (an `ItemType`), `getStation()`
+- Get a dish anywhere in the app with `facade.findMenuItem("M203")`.
+
+## Orders (Sakshi owns)
+
+```java
+public interface OrderItem {
+    String getDescription();
+    double getPrice();
+}
+
+public interface OrderState {
+    String getName();
+    void advance(Order order);
+    void cancel(Order order);
+}
+```
+
+`Order`: constructor `Order(String id, int tableNumber, String customerName, List<OrderItem> items, String notes)`, getters for each field, and `getSubtotal()`. Sakshi's `OrderBuilder` calls this constructor. Sakshi adds the current `OrderState` to `Order`, plus `getState()`, `advance()`, and `cancel()` that delegate to it. Ganesh and Thejashvi can create orders directly with the constructor for testing until the builder is in.
+
+## Kitchen (Ganesh owns)
+
+```java
+public interface OrderCommand {
+    void execute();
+    void undo();
+    String describe();
+}
+
+public interface OrderObserver {
+    void update(Order order, OrderEvent event);
+}
+
+public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED }
+```
+
+`Kitchen` is a Singleton: everyone gets it through `Kitchen.getInstance()`, never `new`.
+
+## Pricing (Thejashvi owns)
+
+```java
+public interface PricingStrategy {
+    String getName();
+    double apply(double subtotal);
+}
+```
+
+## Payment (Thejashvi owns)
+
+```java
+public interface PaymentProcessor {
+    PaymentResult pay(String orderId, double amount);
+}
+
+public record PaymentResult(boolean success, String transactionId, String message) { }
+```
+
+## Checkout (Thejashvi owns, Template Method)
+
+`CheckoutProcess` (abstract) has one `public final` method, `checkout(Order order, PricingStrategy pricing)`, that always runs the same steps in the same order and returns a receipt. `DineInCheckout` and `TakeoutCheckout` fill in only the steps that differ, such as the order-type charge and the receipt heading. It takes a `PaymentProcessor` in its constructor, so it uses the Adapter without knowing about the legacy terminal.
+
+## How the pieces connect
+
+A waiter request reaches `RestaurantFacade.placeOrder(...)`, which looks up each `MenuItem`, wraps it as an `OrderItem` (plus decorators), and builds an `Order` in the Placed state. `sendToKitchen(orderId)` creates a `SendToKitchenCommand`, the single `Kitchen` executes it, and every attached `OrderObserver` gets `update(order, SENT_TO_KITCHEN)`. `advanceOrder(orderId)` moves the order through its states. `checkout(orderId, orderType, strategy)` picks `DineInCheckout` or `TakeoutCheckout`, which takes `order.getSubtotal()`, runs it through the chosen `PricingStrategy`, adds the order-type charge, and pays through the `PaymentProcessor` (the POS adapter).

@@ -1,0 +1,31 @@
+# Build output
+code/backend/target/
+code/frontend/node_modules/
+code/frontend/dist/
+
+# Environment and logs
+.env
+.env.*
+*.log
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# H2 database files (Milestone 2)
+*.mv.db
+*.trace.db
+
+# Python cache from the PDF build scripts
+__pycache__/
+
+# Submission zips are rebuilt from the repo, so don't commit them
+milestones/**/*.zip
