@@ -8,7 +8,7 @@ import java.util.List;
  * The product built by the OrderBuilder (Builder pattern). Kept minimal so
  * Ganesh (kitchen) and Thejashvi (pricing and payment) can code against it
  * from day one. Sakshi can extend it; keep the existing getters stable, since
- * other packages depend on them. Sakshi adds the current OrderState here
+ * other packages depend on them. In Milestone 2, Sakshi adds the current OrderState here
  * (State pattern), with advance() and cancel() delegating to it.
  */
 public class Order {

@@ -314,32 +314,30 @@ def build(path):
                                Paragraph("Figure 1b. Kitchen package and the pricing, payment, and checkout package.", caption)]))
     story.append(Spacer(1, 6))
     story.append(para(
-        "Every request enters through `RestaurantFacade`, which delegates to four packages. Two links "
+        "Every request enters through `RestaurantFacade`, which delegates to four packages. In Milestone 1 "
+        "it covers the menu; in Milestone 2 it grows to cover orders, the kitchen, and checkout. Two links "
         "cross packages: `BaseOrderItem` wraps a `MenuItem` from the menu, and kitchen commands and "
-        "checkout both act on an `Order`. `CancelOrderCommand` calls `order.cancel()`, so the order's "
-        "current state decides whether a cancel is allowed. A database ER diagram follows in Milestone 2, when storage moves "
-        "off the in-memory repositories."))
+        "checkout both act on an `Order`. Dashed boxes are the Milestone 2 patterns (State, Singleton, "
+        "Template Method), shown now so the full design is visible. A database ER diagram follows in "
+        "Milestone 2, when storage moves off the in-memory repositories."))
 
     # 4. Patterns
     story.append(PageBreak())
     story.append(section("Design Patterns Implemented in Milestone 1"))
     story.append(para(
-        "Milestone 1 implements twelve patterns, three per team member. Every pattern lives in plain Java "
-        "under `domain/`, with no Spring code mixed in, so each one can be read on its own."))
+        "Milestone 1 implements eight patterns, two per team member. Each member adds a third pattern in "
+        "Milestone 2 (see section 7), for twelve in total. Every pattern lives in plain Java under "
+        "`domain/`, with no Spring code mixed in, so each one can be read on its own."))
     story.append(table([
         ["Pattern", "Type", "Location", "Owner"],
         ["Composite", "Structural", "`domain/menu`", "Sujay"],
         ["Factory Method", "Creational", "`domain/menu`", "Sujay"],
-        ["Facade", "Structural", "`facade/RestaurantFacade`", "Sujay"],
         ["Builder", "Creational", "`domain/order`", "Sakshi"],
         ["Decorator", "Structural", "`domain/order` (add-ons)", "Sakshi"],
-        ["State", "Behavioral", "`domain/order` (order lifecycle)", "Sakshi"],
         ["Command", "Behavioral", "`domain/kitchen`", "Ganesh"],
         ["Observer", "Behavioral", "`domain/kitchen`", "Ganesh"],
-        ["Singleton", "Creational", "`domain/kitchen` (`Kitchen`)", "Ganesh"],
         ["Strategy", "Behavioral", "`domain/pricing`", "Thejashvi"],
         ["Adapter", "Structural", "`domain/payment`", "Thejashvi"],
-        ["Template Method", "Behavioral", "`domain/checkout`", "Thejashvi"],
     ], [1.45 * inch, 1.15 * inch, CONTENT_W - 3.6 * inch, 1.0 * inch]))
     story.append(Spacer(1, 6))
 
@@ -401,35 +399,6 @@ starterCategory.add(starters.createItem("S101", "Garlic Bread",
         "Toasted ciabatta with garlic herb butter", 6.50, true));
 """)
     story += pattern(
-        "Facade: one entry point for the whole system", "`RestaurantFacade` in `facade/`",
-        "`RestaurantFacade` is the only entry point into the system. Controllers and the console demo "
-        "call it and never touch the domain packages directly. Storage sits behind the `MenuRepository` "
-        "interface, so the Milestone 2 database replaces the in-memory version without changing the facade.",
-        """
-@Service
-public class RestaurantFacade {
-    private final MenuRepository menuRepository;
-
-    public RestaurantFacade(MenuRepository menuRepository) {
-        this.menuRepository = menuRepository;
-    }
-
-    public MenuCategory getMenu() {
-        return menuRepository.getMenu();
-    }
-
-    public Optional<MenuItem> findMenuItem(String itemId) {
-        return menuRepository.findItemById(itemId);
-    }
-}
-
-// MenuController only talks to the facade
-@GetMapping
-public MenuNodeResponse getMenu() {
-    return MenuMapper.toResponse(facade.getMenu());
-}
-""")
-    story += pattern(
         "Builder: assembling orders", "`OrderBuilder` and `Order` in `domain/order`",
         "`OrderBuilder` assembles an `Order` step by step (table, customer, items, notes) and validates "
         "it in `build()`, so an order can never exist without a table number or at least one item.",
@@ -440,13 +409,6 @@ public MenuNodeResponse getMenu() {
         "description and adds to the price without a subclass for every combination.",
         pending_note="Code snippet to be added by Sakshi: `AddOnDecorator` and one concrete add-on.")
     story += pattern(
-        "State: the order lifecycle", "`OrderState` and the six state classes in `domain/order`",
-        "Each status (Placed, Preparing, Ready, Served, Paid, Cancelled) is its own class implementing "
-        "`OrderState`. `Order` holds its current state and delegates `advance()` and `cancel()` to it, so "
-        "the rules live in the states instead of an if-else on a status field. An invalid move, such as "
-        "cancelling an order that was already served, is rejected by the state itself.",
-        pending_note="Code snippet to be added by Sakshi: `OrderState` and one concrete state.")
-    story += pattern(
         "Command: kitchen requests", "`OrderCommand`, `SendToKitchenCommand`, `CancelOrderCommand`, `Kitchen` in `domain/kitchen`",
         "Kitchen requests are objects implementing `OrderCommand`. The `Kitchen` queues and executes "
         "them and keeps a history, so the last command can be undone.",
@@ -456,12 +418,6 @@ public MenuNodeResponse getMenu() {
         "The kitchen notifies every attached `OrderObserver` when an order is sent or cancelled. In "
         "Milestone 2 a live browser feed becomes one more observer.",
         pending_note="Code snippet to be added by Ganesh: the notify logic and one observer.")
-    story += pattern(
-        "Singleton: one kitchen", "`Kitchen` in `domain/kitchen`",
-        "A restaurant has one kitchen, so every part of the app must see the same queue, history, and "
-        "observers. `Kitchen` has a private constructor and a static `getInstance()`, which makes a second "
-        "kitchen impossible.",
-        pending_note="Code snippet to be added by Ganesh: the `Kitchen` instance field, constructor, and `getInstance()`.")
     story += pattern(
         "Strategy: pricing", "`PricingStrategy` and its three implementations in `domain/pricing`",
         "`RegularPricing`, `HappyHourPricing`, and `StudentDiscountPricing` implement "
@@ -474,15 +430,6 @@ public MenuNodeResponse getMenu() {
         "`PosTerminalAdapter` IS-A `PaymentProcessor` and HAS-A `LegacyPosTerminal`, translating the "
         "clean `pay(orderId, amount)` call into the terminal's format and back into a `PaymentResult`.",
         pending_note="Code snippet to be added by Thejashvi: `PosTerminalAdapter`.")
-    story += pattern(
-        "Template Method: the checkout flow", "`CheckoutProcess`, `DineInCheckout`, `TakeoutCheckout` in `domain/checkout`",
-        "`CheckoutProcess` defines one `final` `checkout()` method that always runs the same steps in the "
-        "same order: take the subtotal, apply the pricing strategy, add the order-type charge, pay through "
-        "the `PaymentProcessor`, and build the receipt. `DineInCheckout` and `TakeoutCheckout` override "
-        "only the steps that differ, so the flow cannot be reordered or skipped. It ties the Strategy and "
-        "Adapter patterns together.",
-        pending_note="Code snippet to be added by Thejashvi: `CheckoutProcess.checkout()` and one subclass.")
-
     # 5. Tech stack
     story.append(CondPageBreak(3.2 * inch))
     story.append(section("Tech Stack"))
@@ -510,9 +457,7 @@ public MenuNodeResponse getMenu() {
          "Startup console demo, menu section"],
         ["Place an order for a table, with add-ons such as extra cheese or a combo, and get a correct total",
          "`POST /api/orders`, `GET /api/orders/{orderId}`"],
-        ["Move an order through Placed, Preparing, Ready, Served, and Paid, rejecting invalid moves",
-         "`POST /api/orders/{orderId}/advance`, startup console demo"],
-        ["Send an order to the kitchen, cancel it, and undo the last kitchen command, all through one shared kitchen",
+        ["Send an order to the kitchen, cancel it, and undo the last kitchen command",
          "Startup console demo, kitchen section"],
         ["Notify the kitchen display and the waiter whenever an order is sent or cancelled",
          "Startup console demo, kitchen section"],
@@ -520,8 +465,6 @@ public MenuNodeResponse getMenu() {
          "Startup console demo, pricing section"],
         ["Pay through a legacy POS terminal via an adapter and get a clean payment result",
          "Startup console demo, payment section"],
-        ["Check out as dine-in or takeout through the same fixed checkout steps, with a receipt",
-         "Startup console demo, checkout section"],
         ["Walk through every pattern in the console each time the backend starts", "`mvnw spring-boot:run`"],
         ["Automated tests for the menu tree and factories", "`mvnw test`"],
     ], [CONTENT_W * 0.6, CONTENT_W * 0.4]))
@@ -532,42 +475,46 @@ public MenuNodeResponse getMenu() {
     story.append(section("Functionalities Planned for Milestone 2"))
     story.append(table([
         ["Functionality", "Pattern", "Owner"],
-        ["Lunch and dinner menus that switch by time of day", "State", "Sujay"],
-        ["Daily specials cloned from existing dishes with a new name or price", "Prototype", "Sujay"],
+        ["`RestaurantFacade` grows from the menu to cover orders, the kitchen, and checkout behind one interface",
+         "Facade", "Sujay"],
+        ["Order lifecycle: Placed, Preparing, Ready, Served, Paid, Cancelled, with invalid moves rejected",
+         "State", "Sakshi"],
+        ["One shared kitchen for the whole app, reached only through `Kitchen.getInstance()`",
+         "Singleton", "Ganesh"],
+        ["Dine-in and takeout checkout running the same fixed steps, with a receipt",
+         "Template Method", "Thejashvi"],
         ["Database storage with H2 and Spring Data JPA, replacing the in-memory repositories",
          "Repository interfaces (already in place)", "Sujay"],
-        ["Order persistence, so orders survive a restart", "Repository interfaces", "Sakshi"],
-        ["Waiter POS page for building orders in the browser", "Frontend page", "Sakshi"],
-        ["Live kitchen display page that updates on its own through Server-Sent Events", "Observer", "Ganesh"],
-        ["Staff login with Spring Security and role-based permissions on kitchen commands",
+        ["Order persistence and the waiter POS page for building orders in the browser", "Repository interfaces", "Sakshi"],
+        ["Live kitchen display page that updates on its own through Server-Sent Events",
+         "Observer (one more observer)", "Ganesh"],
+        ["Staff login with Spring Security, role permissions on kitchen commands, login and checkout pages",
          "Decorator (`AuthorizedCommand`)", "Thejashvi"],
-        ["Login and checkout pages", "Frontend page", "Thejashvi"],
-        ["Full `RestaurantFacade` covering orders, kitchen, and checkout", "Facade", "Sujay, with each owner"],
     ], [CONTENT_W * 0.56, CONTENT_W * 0.26, CONTENT_W * 0.18]))
     story.append(Spacer(1, 6))
-    story.append(para("If time allows after Milestone 2: table reservations and "
-                      "inventory with low-stock alerts."))
+    story.append(para("If time allows after Milestone 2: lunch and dinner menus (State), daily specials "
+                      "cloned from existing dishes (Prototype), and table reservations."))
     story.append(Spacer(1, 10))
 
     # 8. Contributions
     story.append(KeepTogether([section("Team Contributions"), table([
         ["Member", "Contribution"],
         ["Sujay Sanakka Nagarajappa",
-         "Composite, Factory Method, and Facade. Project setup (Spring Boot backend, React and Vite "
-         "frontend, repository layout); menu subsystem; `RestaurantFacade` and the menu REST API; shared "
-         "interfaces for every subsystem; startup demo framework; React menu page; README; UML class "
-         "diagram and tech stack sections; document build and final submission"],
+         "Milestone 1: Composite and Factory Method (menu subsystem). Project setup (Spring Boot backend, "
+         "React and Vite frontend, repository layout); `RestaurantFacade` foundation and the menu REST API; "
+         "shared interfaces for every subsystem; startup demo framework; React menu page; README; UML class "
+         "diagram and tech stack sections; document build and final submission. Milestone 2: Facade"],
         ["Sakshi Deelip Sawant",
-         "Builder, Decorator, and State. Order subsystem with `OrderBuilder`, add-on decorators, and the "
-         "order lifecycle states; order REST API; order demo; Builder, Decorator, and State sections"],
+         "Milestone 1: Builder and Decorator (order subsystem with `OrderBuilder` and add-on decorators); "
+         "order REST API; order demo; Builder and Decorator sections. Milestone 2: State (order lifecycle)"],
         ["Ganesh Kishor Shetty",
-         "Command, Observer, and Singleton. Kitchen subsystem with send, cancel, and undo commands, the "
-         "kitchen display and waiter notifier, and the single shared `Kitchen`; kitchen demo; problem "
-         "statement and functionality sections; Command, Observer, and Singleton sections"],
+         "Milestone 1: Command and Observer (send, cancel, and undo commands; kitchen display and waiter "
+         "notifier); kitchen demo; problem statement and functionality sections; Command and Observer "
+         "sections. Milestone 2: Singleton (`Kitchen`)"],
         ["Thejashvi Venugopal",
-         "Strategy, Adapter, and Template Method. Pricing strategies (regular, happy hour, student), the "
-         "legacy POS terminal adapter, and the dine-in and takeout checkout flow; checkout demo; Strategy, "
-         "Adapter, and Template Method sections; testing the submission on a fresh machine from the README"],
+         "Milestone 1: Strategy and Adapter (regular, happy hour, and student pricing; legacy POS terminal "
+         "adapter); pricing and payment demo; Strategy and Adapter sections; testing the submission on a "
+         "fresh machine from the README. Milestone 2: Template Method (checkout flow)"],
     ], [1.75 * inch, CONTENT_W - 1.75 * inch], label_col=True)]))
 
     doc = Doc(path)

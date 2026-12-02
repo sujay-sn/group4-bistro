@@ -10,14 +10,16 @@ CSYE 6300 (Software Design Patterns) final project. A restaurant ordering system
 - `internal/` holds planning docs and contracts: `internal/implementation-plan.md`, `internal/contracts/`.
 - `milestones/` holds what we submit; `internal/m1-doc/` rebuilds the Milestone 1 PDF.
 
-## Pattern ownership (three patterns each)
+## Pattern ownership (three patterns each: two in Milestone 1, one in Milestone 2)
 
-| Member | Patterns | Packages |
-|---|---|---|
-| Sujay | Composite, Factory Method, Facade | `domain/menu`, `facade`, `api/Menu*`, `persistence`, `demo` framework, README |
-| Sakshi | Builder, Decorator, State (order lifecycle) | `domain/order`, order endpoints |
-| Ganesh | Command, Observer, Singleton (Kitchen) | `domain/kitchen`, kitchen endpoints |
-| Thejashvi | Strategy, Adapter, Template Method (checkout flow) | `domain/pricing`, `domain/payment`, `domain/checkout`, checkout endpoints |
+| Member | Milestone 1 | Milestone 2 | Packages |
+|---|---|---|---|
+| Sujay | Composite, Factory Method | Facade | `domain/menu`, `facade`, `api/Menu*`, `persistence`, `demo` framework, README |
+| Sakshi | Builder, Decorator | State (order lifecycle) | `domain/order`, order endpoints |
+| Ganesh | Command, Observer | Singleton (`Kitchen`) | `domain/kitchen`, kitchen endpoints |
+| Thejashvi | Strategy, Adapter | Template Method (checkout flow) | `domain/pricing`, `domain/payment`, `domain/checkout`, checkout endpoints |
+
+Milestone 2 patterns can be started early, but they are presented as Milestone 2 work.
 
 Don't implement a pattern in someone else's area without telling them, so every pattern has one clear owner for grading.
 

@@ -37,9 +37,9 @@ class Canvas:
     def Y(self, y):
         return self.y1 - y
 
-    def rect(self, x, y, w, h, stroke=EDGE, fill=None, sw=1.1, rx=6):
+    def rect(self, x, y, w, h, stroke=EDGE, fill=None, sw=1.1, rx=6, dash=None):
         self.g.add(Rect(x, self.Y(y + h), w, h, rx=rx, ry=rx, strokeColor=stroke,
-                        fillColor=fill, strokeWidth=sw))
+                        fillColor=fill, strokeWidth=sw, strokeDashArray=dash))
 
     def line(self, x1, y1, x2, y2, dash=None, color=EDGE, sw=1.1):
         self.g.add(Line(x1, self.Y(y1), x2, self.Y(y2), strokeColor=color,
@@ -69,9 +69,10 @@ class Canvas:
                           fontSize=size, fillColor=color, textAnchor=anchor))
 
     # UML helpers
-    def cls(self, x, y, w, h, name, lines):
-        self.rect(x, y, w, h, fill=WHITE)
-        self.line(x, y + 28, x + w, y + 28, sw=0.9)
+    def cls(self, x, y, w, h, name, lines, planned=False):
+        """A class box; planned=True draws it dashed (arrives in Milestone 2)."""
+        self.rect(x, y, w, h, fill=WHITE, dash=DASH if planned else None)
+        self.line(x, y + 28, x + w, y + 28, sw=0.9, dash=DASH if planned else None)
         self.text(x + w / 2, y + 19, name, size=13, bold=True, anchor="middle")
         for i, s in enumerate(lines):
             self.text(x + 12, y + 44 + 16 * i, s)
@@ -107,7 +108,7 @@ def _header(c):
     c.text(36, 104, "+ getMenu(), findMenuItem(itemId)")
     c.text(36, 120, "+ placeOrder(), sendToKitchen(), checkout()")
     # notation key
-    c.rect(388, 44, 316, 116, stroke=GRID, fill=WHITE, sw=0.9)
+    c.rect(388, 44, 316, 132, stroke=GRID, fill=WHITE, sw=0.9)
     c.line(388, 72, 704, 72, color=GRID, sw=0.9)
     c.text(546, 63, "Notation", size=13, bold=True, anchor="middle")
     c.line(404, 84, 432, 84)
@@ -124,6 +125,8 @@ def _header(c):
     c.text(456, 136, "holds references (aggregation)")
     c.path([(404, 148), (444, 148)], dash=DASH, arrow=True)
     c.text(456, 152, "uses or creates")
+    c.rect(404, 159, 40, 12, fill=WHITE, rx=3, dash=DASH)
+    c.text(456, 168, "planned for Milestone 2")
 
 
 def _menu(c):
@@ -158,7 +161,7 @@ def _menu(c):
 
 
 def _order(c):
-    c.pkg(O, O_H, "order: Builder, Decorator, State")
+    c.pkg(O, O_H, "order: Builder, Decorator (State in Milestone 2)")
     c.cls(40, O + 32, 184, 84, "OrderBuilder",
           ["- table, customer, items", "+ forTable(), addItem()", "+ notes(), build(): Order"])
     c.cls(256, O + 32, 184, 84, "Order",
@@ -185,9 +188,9 @@ def _order(c):
     c.path([(580, O + 236), (580, O + 264)])
     # State
     c.cls(40, O + 156, 216, 68, "OrderState \u00abinterface\u00bb",
-          ["+ getName()", "+ advance(order), cancel(order)"])
+          ["+ getName()", "+ advance(order), cancel(order)"], planned=True)
     c.cls(40, O + 264, 216, 68, "Concrete states",
-          ["Placed, Preparing, Ready,", "Served, Paid, Cancelled"])
+          ["Placed, Preparing, Ready,", "Served, Paid, Cancelled"], planned=True)
     c.dia_v(272, O + 116, 1, False)
     c.path([(272, O + 128), (272, O + 140), (148, O + 140), (148, O + 156)], arrow=True)
     c.text(210, O + 134, "current state", anchor="middle", color=QUIET)
@@ -196,11 +199,11 @@ def _order(c):
 
 
 def _kitchen(c):
-    c.pkg(K, K_H, "kitchen: Command, Observer, Singleton")
-    c.cls(248, K + 32, 264, 116, "Kitchen \u00abSingleton\u00bb",
-          ["- instance: Kitchen (static)", "- queue, history: OrderCommand",
-           "- observers: List<OrderObserver>", "+ getInstance(), submit(), undoLast()",
-           "+ attach(observer), notify()"])
+    c.pkg(K, K_H, "kitchen: Command, Observer (Singleton in Milestone 2)")
+    c.cls(248, K + 32, 264, 116, "Kitchen",
+          ["- queue, history: OrderCommand", "- observers: List<OrderObserver>",
+           "+ submit(command), undoLast()", "+ attach(observer), notify()",
+           "+ getInstance(): Singleton in M2"])
     c.cls(40, K + 188, 208, 68, "OrderCommand \u00abinterface\u00bb",
           ["+ execute(), undo()", "+ describe()"])
     c.cls(472, K + 188, 216, 52, "OrderObserver \u00abinterface\u00bb",
@@ -221,11 +224,11 @@ def _kitchen(c):
 
 
 def _payment(c):
-    c.pkg(P, P_H, "pricing, payment, checkout: Strategy, Adapter, Template Method")
+    c.pkg(P, P_H, "pricing, payment, checkout: Strategy, Adapter (Template Method in Milestone 2)")
     c.cls(200, P + 32, 272, 84, "CheckoutProcess \u00ababstract\u00bb",
           ["- payment: PaymentProcessor", "+ checkout(order, pricing): Receipt",
-           "+ orderTypeCharge(amount): double"])
-    c.cls(528, P + 32, 160, 68, "Concrete checkouts", ["DineInCheckout", "TakeoutCheckout"])
+           "+ orderTypeCharge(amount): double"], planned=True)
+    c.cls(528, P + 32, 160, 68, "Concrete checkouts", ["DineInCheckout", "TakeoutCheckout"], planned=True)
     c.path([(528, P + 66), (484, P + 66)])
     c.tri_left(472, P + 66)
     c.cls(40, P + 156, 240, 68, "PricingStrategy \u00abinterface\u00bb",
@@ -266,7 +269,7 @@ def uml_part_a(width_pt):
     y1 = O + O_H + 8
     c = Canvas(0, y1)
     _header(c)
-    c.path([(194, 128), (194, 176), (728, 176), (728, y1)])
+    c.path([(194, 128), (194, 188), (728, 188), (728, y1)])
     c.path([(728, M + 16), (704, M + 16)], arrow=True)
     c.path([(728, O + 16), (704, O + 16)], arrow=True)
     _menu(c)

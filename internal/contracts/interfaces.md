@@ -16,6 +16,7 @@ public interface OrderItem {
     double getPrice();
 }
 
+// Milestone 2 (State pattern); the contract is already in place
 public interface OrderState {
     String getName();
     void advance(Order order);
@@ -23,7 +24,7 @@ public interface OrderState {
 }
 ```
 
-`Order`: constructor `Order(String id, int tableNumber, String customerName, List<OrderItem> items, String notes)`, getters for each field, and `getSubtotal()`. Sakshi's `OrderBuilder` calls this constructor. Sakshi adds the current `OrderState` to `Order`, plus `getState()`, `advance()`, and `cancel()` that delegate to it. Ganesh and Thejashvi can create orders directly with the constructor for testing until the builder is in.
+`Order`: constructor `Order(String id, int tableNumber, String customerName, List<OrderItem> items, String notes)`, getters for each field, and `getSubtotal()`. Sakshi's `OrderBuilder` calls this constructor. In Milestone 2, Sakshi adds the current `OrderState` to `Order`, plus `getState()`, `advance()`, and `cancel()` that delegate to it. Ganesh and Thejashvi can create orders directly with the constructor for testing until the builder is in.
 
 ## Kitchen (Ganesh owns)
 
@@ -41,7 +42,7 @@ public interface OrderObserver {
 public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED }
 ```
 
-`Kitchen` is a Singleton: everyone gets it through `Kitchen.getInstance()`, never `new`.
+In Milestone 2 `Kitchen` becomes a Singleton: everyone gets it through `Kitchen.getInstance()`, never `new`. Until then, only `RestaurantFacade` creates it.
 
 ## Pricing (Thejashvi owns)
 
@@ -62,10 +63,10 @@ public interface PaymentProcessor {
 public record PaymentResult(boolean success, String transactionId, String message) { }
 ```
 
-## Checkout (Thejashvi owns, Template Method)
+## Checkout (Thejashvi owns, Template Method, Milestone 2)
 
 `CheckoutProcess` (abstract) has one `public final` method, `checkout(Order order, PricingStrategy pricing)`, that always runs the same steps in the same order and returns a receipt. `DineInCheckout` and `TakeoutCheckout` fill in only the steps that differ, such as the order-type charge and the receipt heading. It takes a `PaymentProcessor` in its constructor, so it uses the Adapter without knowing about the legacy terminal.
 
 ## How the pieces connect
 
-A waiter request reaches `RestaurantFacade.placeOrder(...)`, which looks up each `MenuItem`, wraps it as an `OrderItem` (plus decorators), and builds an `Order` in the Placed state. `sendToKitchen(orderId)` creates a `SendToKitchenCommand`, the single `Kitchen` executes it, and every attached `OrderObserver` gets `update(order, SENT_TO_KITCHEN)`. `advanceOrder(orderId)` moves the order through its states. `checkout(orderId, orderType, strategy)` picks `DineInCheckout` or `TakeoutCheckout`, which takes `order.getSubtotal()`, runs it through the chosen `PricingStrategy`, adds the order-type charge, and pays through the `PaymentProcessor` (the POS adapter).
+A waiter request reaches `RestaurantFacade.placeOrder(...)`, which looks up each `MenuItem`, wraps it as an `OrderItem` (plus decorators), and builds an `Order` (in the Placed state once State lands in Milestone 2). `sendToKitchen(orderId)` creates a `SendToKitchenCommand`, the single `Kitchen` executes it, and every attached `OrderObserver` gets `update(order, SENT_TO_KITCHEN)`. In Milestone 2, `advanceOrder(orderId)` moves the order through its states, and `checkout(orderId, orderType, strategy)` picks `DineInCheckout` or `TakeoutCheckout`. Checkout takes `order.getSubtotal()`, runs it through the chosen `PricingStrategy`, adds the order-type charge, and pays through the `PaymentProcessor` (the POS adapter).

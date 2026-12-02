@@ -6,12 +6,12 @@ A restaurant ordering system built to show object-oriented design patterns worki
 
 ## Team (Group 4)
 
-| Member | Area | Patterns |
-|---|---|---|
-| Sujay Sanakka Nagarajappa | Menu, project skeleton, facade | Composite, Factory Method, Facade |
-| Sakshi Deelip Sawant | Orders | Builder, Decorator, State |
-| Ganesh Kishor Shetty | Kitchen | Command, Observer, Singleton |
-| Thejashvi Venugopal | Pricing, payment, checkout | Strategy, Adapter, Template Method |
+| Member | Area | Milestone 1 patterns | Milestone 2 pattern |
+|---|---|---|---|
+| Sujay Sanakka Nagarajappa | Menu, project skeleton, facade | Composite, Factory Method | Facade |
+| Sakshi Deelip Sawant | Orders | Builder, Decorator | State |
+| Ganesh Kishor Shetty | Kitchen | Command, Observer | Singleton |
+| Thejashvi Venugopal | Pricing, payment, checkout | Strategy, Adapter | Template Method |
 
 ## Tech stack
 
@@ -65,23 +65,16 @@ mvnw.cmd test                 # Windows
 |---|---|---|
 | Composite | `domain/menu`: `MenuComponent`, `MenuCategory`, `MenuItem` | 1 |
 | Factory Method | `domain/menu`: `MenuItemFactory` and one factory per item type | 1 |
-| Facade | `facade/RestaurantFacade` | 1 |
 | Builder | `domain/order` | 1 |
 | Decorator | `domain/order` (order add-ons) | 1 |
-| State | `domain/order` (order lifecycle) | 1 |
 | Command | `domain/kitchen` | 1 |
 | Observer | `domain/kitchen` | 1 |
-| Singleton | `domain/kitchen` (`Kitchen`) | 1 |
 | Strategy | `domain/pricing` | 1 |
 | Adapter | `domain/payment` | 1 |
-| Template Method | `domain/checkout` (dine-in and takeout checkout) | 1 |
-| State | lunch and dinner menus | 2 |
-| Prototype | daily specials cloned from menu items | 2 |
-
- |
-| Adapter | `domain/payment` | 1 |
-| State | order lifecycle, lunch and dinner menus | 2 |
-| Prototype | daily specials cloned from menu items | 2 |
+| Facade | `facade/RestaurantFacade` (menu in Milestone 1, the whole system in Milestone 2) | 2 |
+| State | `domain/order` (order lifecycle) | 2 |
+| Singleton | `domain/kitchen` (`Kitchen`) | 2 |
+| Template Method | `domain/checkout` (dine-in and takeout checkout) | 2 |
 
 ## Project structure
 

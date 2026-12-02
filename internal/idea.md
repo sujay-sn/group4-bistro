@@ -10,13 +10,13 @@ A manager views the menu as a tree of categories and dishes. A waiter builds an 
 
 ## Pattern map
 
-| Area | Owner | Milestone 1 patterns | Milestone 2 |
-|---|---|---|---|
-| Menu and facade | Sujay | Composite, Factory Method, Facade | Menu State (lunch and dinner), Prototype specials, database |
-| Orders | Sakshi | Builder, Decorator, State (order lifecycle) | Order persistence, waiter POS page |
-| Kitchen | Ganesh | Command, Observer, Singleton (`Kitchen`) | Live updates over SSE, kitchen display page |
-| Pricing, payment, checkout | Thejashvi | Strategy, Adapter, Template Method (checkout flow) | Spring Security login, `AuthorizedCommand`, checkout page |
+| Area | Owner | Milestone 1 patterns | Milestone 2 pattern | Other Milestone 2 work |
+|---|---|---|---|---|
+| Menu and facade | Sujay | Composite, Factory Method | Facade | Database |
+| Orders | Sakshi | Builder, Decorator | State (order lifecycle) | Order persistence, waiter POS page |
+| Kitchen | Ganesh | Command, Observer | Singleton (`Kitchen`) | Live updates over SSE, kitchen display page |
+| Pricing, payment, checkout | Thejashvi | Strategy, Adapter | Template Method (checkout flow) | Spring Security login, `AuthorizedCommand`, checkout page |
 
 ## Stretch goals (after Milestone 2)
 
-Reservations with table State, inventory with low-stock Observers and Flyweight allergen info, third-party delivery orders through an Adapter.
+Lunch and dinner menus (State), daily specials (Prototype), reservations with table State, inventory with low-stock Observers and Flyweight allergen info, third-party delivery orders through an Adapter.

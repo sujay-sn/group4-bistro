@@ -1,7 +1,7 @@
 package edu.neu.csye6300.domain.order;
 
 /**
- * SHARED CONTRACT. Owner: Sakshi (Milestone 1).
+ * SHARED CONTRACT. Owner: Sakshi (Milestone 2).
  *
  * State pattern: one class per order status (Placed, Preparing, Ready,
  * Served, Paid, Cancelled). Each state decides which moves are allowed and

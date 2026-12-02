@@ -53,14 +53,13 @@ Response `201 Created`:
     { "description": "Classic Cheeseburger + Extra Cheese + Combo", "price": 21.25 },
     { "description": "Fresh Lemonade", "price": 4.5 }
   ],
-  "subtotal": 25.75,
-  "status": "PLACED"
+  "subtotal": 25.75
 }
 ```
 
-`GET /api/orders/{orderId}` returns the same shape, or 404.
+`GET /api/orders/{orderId}` returns the same shape, or 404. In Milestone 2 both responses also carry `"status": "PLACED"` and so on.
 
-`POST /api/orders/{orderId}/advance` moves the order to its next state (PLACED, PREPARING, READY, SERVED, PAID) and returns the same shape. An invalid move returns 409 with `{ "error": "Cannot advance an order that is already PAID" }`. `CANCELLED` is reached only through the kitchen cancel command.
+Milestone 2 (State): `POST /api/orders/{orderId}/advance` moves the order to its next state (PLACED, PREPARING, READY, SERVED, PAID) and returns the same shape. An invalid move returns 409 with `{ "error": "Cannot advance an order that is already PAID" }`. `CANCELLED` is reached only through the kitchen cancel command.
 
 ## Kitchen (Ganesh), optional in Milestone 1
 
@@ -73,7 +72,7 @@ Response `201 Created`:
 ## Pricing, payment and checkout (Thejashvi), optional in Milestone 1
 
 - `GET /api/pricing/strategies` returns `[ { "key": "REGULAR", "name": "Regular price" }, { "key": "HAPPY_HOUR", "name": "Happy hour (20% off)" }, ... ]`.
-- `POST /api/checkout` with `{ "orderId": "ORD-1001", "orderType": "TAKEOUT", "pricingStrategy": "HAPPY_HOUR" }` returns the receipt below. `orderType` is `DINE_IN` or `TAKEOUT` and picks the Template Method subclass; the charge amounts are Thejashvi's call (the 1.00 packaging fee is only an example).
+- `POST /api/checkout` with `{ "orderId": "ORD-1001", "orderType": "TAKEOUT", "pricingStrategy": "HAPPY_HOUR" }` returns the receipt below. In Milestone 1 `orderType` is optional and ignored; in Milestone 2 it is `DINE_IN` or `TAKEOUT` and picks the Template Method subclass; the charge amounts are Thejashvi's call (the 1.00 packaging fee is only an example).
 
 ```json
 {
