@@ -60,6 +60,15 @@ public class KitchenPatternTests {
         assertEquals(1, kitchen.getHistory().size());
     }
 
+        @Test
+    public void cancelFindsTheOrderByIdEvenIfItIsADifferentCopy() {
+        sendAll(orderA);
+        Order sameIdDifferentObject = order("ORD-1", 5, "Classic Cheeseburger");
+        kitchen.execute(new CancelOrderCommand(kitchen, sameIdDifferentObject));
+
+        assertTrue(kitchen.getActiveTickets().isEmpty());
+    }
+
     @Test
     public void everyAttachedObserverHearsEveryEvent() {
         KitchenDisplay display = new KitchenDisplay(kitchen);

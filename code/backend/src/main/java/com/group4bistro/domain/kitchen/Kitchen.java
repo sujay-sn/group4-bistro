@@ -95,22 +95,29 @@ public class Kitchen {
     }
 
     /** Takes an order off the ticket list and returns where it was, so an undo can restore it. */
+        /** Takes an order off the ticket list and returns where it was, so an undo can restore it. */
     public int removeTicket(Order order) {
-        int position = activeTickets.indexOf(order);
-        if (position < 0) {
-            throw new IllegalStateException("Order " + order.getId() + " is not in the kitchen");
+        for (int position = 0; position < activeTickets.size(); position++) {
+            if (activeTickets.get(position).getId().equals(order.getId())) {
+                activeTickets.remove(position);
+                return position;
+            }
         }
-        activeTickets.remove(position);
-        return position;
+        throw new IllegalStateException("Order " + order.getId() + " is not in the kitchen");
+    }
+
+        /** Finds an order on the ticket list by its id. */
+    public Optional<Order> findTicket(String orderId) {
+        for (Order order : activeTickets) {
+            if (order.getId().equals(orderId)) {
+                return Optional.of(order);
+            }
+        }
+        return Optional.empty();
     }
 
     public boolean hasTicket(String orderId) {
-        for (Order order : activeTickets) {
-            if (order.getId().equals(orderId)) {
-                return true;
-            }
-        }
-        return false;
+        return findTicket(orderId).isPresent();
     }
 
         // Subject side (Observer pattern)
