@@ -25,6 +25,7 @@ public class CancelOrderCommand implements OrderCommand {
     @Override
     public void execute() {
         previousPosition = kitchen.removeTicket(order);
+        kitchen.notifyObservers(order, OrderEvent.CANCELLED);
     }
 
     @Override
@@ -33,6 +34,7 @@ public class CancelOrderCommand implements OrderCommand {
             throw new IllegalStateException("Cannot undo a cancel that never ran");
         }
         kitchen.addTicket(order, previousPosition);
+        kitchen.notifyObservers(order, OrderEvent.CANCEL_UNDONE);
     }
 
     @Override
