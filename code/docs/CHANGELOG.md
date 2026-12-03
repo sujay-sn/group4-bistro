@@ -15,3 +15,8 @@ Running log of design and code changes. Milestone 2 asks for "what changed since
 - `RestaurantFacade` as the single entry point; `MenuRepository` interface with an in-memory implementation (database deferred to Milestone 2).
 - Shared contracts for teammates: `OrderItem`, `Order`, `OrderCommand`, `OrderObserver`, `OrderEvent`, `PricingStrategy`, `PaymentProcessor`, `PaymentResult`.
 - Startup console demo framework (`PatternDemo`, `PatternDemoRunner`) with the menu demo.
+- Kitchen subsystem: Command with `Kitchen` as both invoker (pending queue, history stack for undo) and receiver (ticket list), plus `SendToKitchenCommand` and `CancelOrderCommand`.
+- Kitchen Observer: `Kitchen` as the subject, with `KitchenDisplay` and `WaiterNotifier` as observers. `OrderEvent` gains `SEND_UNDONE` and `CANCEL_UNDONE`.
+- `RestaurantFacade` gains `sendToKitchen(Order)`, `cancelOrder(orderId)`, `undoLastCommand()` and `getKitchenQueue()`; `sendToKitchen(orderId)` follows once orders are stored.
+- Kitchen API: `KitchenController` with `GET /api/kitchen/queue`, `POST /api/kitchen/orders/{orderId}/cancel` and `POST /api/kitchen/undo`, mapped by `KitchenMapper` to `KitchenQueueResponse` and `KitchenTicketResponse`.
+- Startup console demo: `KitchenPatternDemo` at `@Order(30)`.

@@ -39,7 +39,7 @@ public interface OrderObserver {
     void update(Order order, OrderEvent event);
 }
 
-public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED }
+public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED, SEND_UNDONE, CANCEL_UNDONE }
 ```
 
 In Milestone 2 `Kitchen` becomes a Singleton: everyone gets it through `Kitchen.getInstance()`, never `new`. Until then, only `RestaurantFacade` creates it.
