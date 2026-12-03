@@ -15,3 +15,4 @@ Running log of design and code changes. Milestone 2 asks for "what changed since
 - `RestaurantFacade` as the single entry point; `MenuRepository` interface with an in-memory implementation (database deferred to Milestone 2).
 - Shared contracts for teammates: `OrderItem`, `Order`, `OrderCommand`, `OrderObserver`, `OrderEvent`, `PricingStrategy`, `PaymentProcessor`, `PaymentResult`.
 - Startup console demo framework (`PatternDemo`, `PatternDemoRunner`) with the menu demo.
+- Pricing and payment (Thejashvi): Strategy with `RegularPricing`, `HappyHourPricing` (20% off) and `StudentDiscountPricing` (10% off); Adapter with `LegacyPosTerminal` (cents and status codes) behind `PosTerminalAdapter`. `RestaurantFacade` gains `getPricingStrategies()` and `checkout(Order, pricingStrategyKey)` returning a new `CheckoutResult`; `checkout(orderId, ...)` follows once orders are stored. New endpoint `GET /api/pricing/strategies`. `PaymentPatternDemo` at `@Order(40)`.

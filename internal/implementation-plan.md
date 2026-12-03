@@ -54,11 +54,11 @@ Submission: one zip named `Group4_Milestone1.zip`, uploaded by Sujay. It contain
 
 ### Thejashvi: pricing and payment (Strategy, Adapter)
 
-- [ ] `RegularPricing`, `HappyHourPricing`, `StudentDiscountPricing` implementing `PricingStrategy`
-- [ ] `LegacyPosTerminal` (adaptee with an awkward API, e.g. amounts in cents and a status code) and `PosTerminalAdapter` (IS-A `PaymentProcessor`, HAS-A `LegacyPosTerminal`)
+- [x] `RegularPricing`, `HappyHourPricing`, `StudentDiscountPricing` implementing `PricingStrategy`
+- [x] `LegacyPosTerminal` (adaptee with an awkward API, e.g. amounts in cents and a status code) and `PosTerminalAdapter` (IS-A `PaymentProcessor`, HAS-A `LegacyPosTerminal`)
 - [ ] Facade: `checkout(orderId, strategyName)` returning the amount due and a `PaymentResult`
 - [ ] Optional for Milestone 1: checkout endpoints from `contracts/api-contract.md`
-- [ ] `PaymentPatternDemo` (`@Order(40)`)
+- [x] `PaymentPatternDemo` (`@Order(40)`)
 - [ ] Doc: Strategy and Adapter snippets
 - [ ] Fresh-machine check: unzip the final zip and follow the README exactly
 
