@@ -8,5 +8,7 @@ package com.group4bistro.domain.kitchen;
  */
 public enum OrderEvent {
     SENT_TO_KITCHEN,
-    CANCELLED
+    CANCELLED,
+    SEND_UNDONE,
+    CANCEL_UNDONE
 }

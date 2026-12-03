@@ -21,11 +21,13 @@ public class SendToKitchenCommand implements OrderCommand {
     @Override
     public void execute() {
         kitchen.addTicket(order);
+        kitchen.notifyObservers(order, OrderEvent.SENT_TO_KITCHEN);
     }
 
     @Override
     public void undo() {
         kitchen.removeTicket(order);
+        kitchen.notifyObservers(order, OrderEvent.SEND_UNDONE);
     }
 
     @Override

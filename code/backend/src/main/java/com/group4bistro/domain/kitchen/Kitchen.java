@@ -11,6 +11,7 @@ import com.group4bistro.domain.order.Order;
 
 /**
  * Command pattern: the invoker, and the receiver the commands act on.
+ * * Observer pattern: the subject that observers attach to.
  *
  * As the invoker, the kitchen takes OrderCommand objects, holds them in a
  * pending queue, runs them in arrival order, and keeps every executed command
@@ -28,6 +29,7 @@ public class Kitchen {
     private final Deque<OrderCommand> pending = new ArrayDeque<>();
     private final Deque<OrderCommand> history = new ArrayDeque<>();
     private final List<Order> activeTickets = new ArrayList<>();
+    private final List<OrderObserver> observers = new ArrayList<>();
 
     public Kitchen() {
     }
@@ -109,6 +111,30 @@ public class Kitchen {
             }
         }
         return false;
+    }
+
+        // Subject side (Observer pattern)
+
+    /** Subscribes an observer to every future order event. */
+    public void attach(OrderObserver observer) {
+        if (observer == null) {
+            throw new IllegalArgumentException("Cannot attach a null observer");
+        }
+        if (!observers.contains(observer)) {
+            observers.add(observer);
+        }
+    }
+
+    /** Unsubscribes an observer; it hears nothing after this. */
+    public void detach(OrderObserver observer) {
+        observers.remove(observer);
+    }
+
+    /** Tells every attached observer what just happened to an order. */
+    public void notifyObservers(Order order, OrderEvent event) {
+        for (OrderObserver observer : List.copyOf(observers)) {
+            observer.update(order, event);
+        }
     }
 
     /** Orders currently being prepared, in the order they reached the kitchen. */
