@@ -1,0 +1,46 @@
+package com.group4bistro.api;
+
+import com.group4bistro.domain.order.Order;
+import com.group4bistro.facade.RestaurantFacade;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Order endpoints. Thin by design: translate HTTP to facade calls and back.
+ */
+@RestController
+@RequestMapping("/api/orders")
+public class OrderController {
+
+    private final RestaurantFacade facade;
+
+    public OrderController(RestaurantFacade facade) {
+        this.facade = facade;
+    }
+
+    /** POST /api/orders places an order; 201 with the order, or 400 for bad input. */
+    @PostMapping
+    public ResponseEntity<OrderResponse> placeOrder(@RequestBody CreateOrderRequest request) {
+        try {
+            Order order = facade.placeOrder(request.tableNumber(), request.customerName(),
+                    request.notes(), OrderMapper.toOrderLines(request));
+            return ResponseEntity.status(HttpStatus.CREATED).body(OrderMapper.toResponse(order));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    /** GET /api/orders/{orderId} returns one order, or 404 if it does not exist. */
+    @GetMapping("/{orderId}")
+    public ResponseEntity<OrderResponse> getOrder(@PathVariable("orderId") String orderId) {
+        return facade.findOrder(orderId)
+                .map(order -> ResponseEntity.ok(OrderMapper.toResponse(order)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+}

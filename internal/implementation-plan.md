@@ -33,14 +33,14 @@ Submission: one zip named `Group4_Milestone1.zip`, uploaded by Sujay. It contain
 
 ### Sakshi: orders (Builder, Decorator)
 
-- [ ] `BaseOrderItem` implements `OrderItem`, wraps a `MenuItem`
-- [ ] `AddOnDecorator` (abstract, implements `OrderItem`, holds a wrapped `OrderItem`) with `ExtraCheese`, `MakeItCombo`, `ExtraSpicy`
-- [ ] `OrderBuilder`: `forTable(int)`, `customer(String)`, `addItem(OrderItem)`, `notes(String)`, `build()` with validation (at least one item, table number > 0); generates ids like `ORD-1001`
-- [ ] `OrderRepository` interface + `InMemoryOrderRepository` in `persistence/`
-- [ ] Facade: `placeOrder(...)` and `findOrder(orderId)`
-- [ ] `OrderController`: `POST /api/orders`, `GET /api/orders/{orderId}` (see `contracts/api-contract.md`)
-- [ ] `OrderPatternDemo` (`@Order(20)`)
-- [ ] Doc: Builder and Decorator snippets
+- [x] `BaseOrderItem` implements `OrderItem`, wraps a `MenuItem`
+- [x] `AddOnDecorator` (abstract, implements `OrderItem`, holds a wrapped `OrderItem`) with `ExtraCheese`, `MakeItCombo`, `ExtraSpicy`
+- [x] `OrderBuilder`: `forTable(int)`, `customer(String)`, `addItem(OrderItem)`, `notes(String)`, `build()` with validation (at least one item, table number > 0); generates ids like `ORD-1001`
+- [x] `OrderRepository` interface + `InMemoryOrderRepository` in `persistence/`
+- [x] Facade: `placeOrder(...)` and `findOrder(orderId)`
+- [x] `OrderController`: `POST /api/orders`, `GET /api/orders/{orderId}` (see `contracts/api-contract.md`)
+- [x] `OrderPatternDemo` (`@Order(20)`)
+- [x] Doc: Builder and Decorator snippets
 
 ### Ganesh: kitchen (Command, Observer)
 

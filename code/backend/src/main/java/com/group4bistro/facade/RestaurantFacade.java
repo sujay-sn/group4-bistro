@@ -2,9 +2,16 @@ package com.group4bistro.facade;
 
 import com.group4bistro.domain.menu.MenuCategory;
 import com.group4bistro.domain.menu.MenuItem;
+import com.group4bistro.domain.order.AddOn;
+import com.group4bistro.domain.order.BaseOrderItem;
+import com.group4bistro.domain.order.Order;
+import com.group4bistro.domain.order.OrderBuilder;
+import com.group4bistro.domain.order.OrderItem;
 import com.group4bistro.persistence.MenuRepository;
+import com.group4bistro.persistence.OrderRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -14,7 +21,6 @@ import java.util.Optional;
  * into the menu, order, kitchen, pricing or payment packages directly.
  *
  * Planned methods (add yours here as your feature lands):
- *   Sakshi    - placeOrder(...) builds an Order with OrderBuilder and add-on decorators
  *   Ganesh    - sendToKitchen(orderId), cancelOrder(orderId), undoLastCommand()
  *   Thejashvi - checkout(orderId, pricingStrategyName) applies a PricingStrategy
  *               and pays through a PaymentProcessor
@@ -23,9 +29,11 @@ import java.util.Optional;
 public class RestaurantFacade {
 
     private final MenuRepository menuRepository;
+    private final OrderRepository orderRepository;
 
-    public RestaurantFacade(MenuRepository menuRepository) {
+    public RestaurantFacade(MenuRepository menuRepository, OrderRepository orderRepository) {
         this.menuRepository = menuRepository;
+        this.orderRepository = orderRepository;
     }
 
     /** The whole menu as a Composite tree. */
@@ -36,5 +44,46 @@ public class RestaurantFacade {
     /** Finds a dish anywhere in the menu tree. */
     public Optional<MenuItem> findMenuItem(String itemId) {
         return menuRepository.findItemById(itemId);
+    }
+
+    /**
+     * Places a new order. Each line's menu item is looked up, wrapped as a
+     * BaseOrderItem, and decorated with its add-ons (Decorator); the lines are
+     * then assembled into an Order by the OrderBuilder (Builder) and stored.
+     *
+     * @throws IllegalArgumentException for an unknown menu item or add-on code,
+     *         a table number below 1, or an order with no items
+     */
+    public Order placeOrder(int tableNumber, String customerName, String notes, List<OrderLine> lines) {
+        OrderBuilder builder = new OrderBuilder()
+                .forTable(tableNumber)
+                .customer(customerName)
+                .notes(notes);
+        if (lines != null) {
+            for (OrderLine line : lines) {
+                builder.addItem(toOrderItem(line));
+            }
+        }
+        return orderRepository.save(builder.build());
+    }
+
+    /** Finds a placed order by its id, e.g. "ORD-1001". */
+    public Optional<Order> findOrder(String orderId) {
+        return orderRepository.findById(orderId);
+    }
+
+    private OrderItem toOrderItem(OrderLine line) {
+        if (line == null) {
+            throw new IllegalArgumentException("Order line is missing");
+        }
+        MenuItem menuItem = findMenuItem(line.menuItemId())
+                .orElseThrow(() -> new IllegalArgumentException("Unknown menu item: " + line.menuItemId()));
+        OrderItem item = new BaseOrderItem(menuItem);
+        if (line.addOns() != null) {
+            for (String code : line.addOns()) {
+                item = AddOn.fromCode(code).applyTo(item);
+            }
+        }
+        return item;
     }
 }
