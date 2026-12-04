@@ -1,5 +1,13 @@
 package com.group4bistro.facade;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+
 import com.group4bistro.domain.kitchen.CancelOrderCommand;
 import com.group4bistro.domain.kitchen.Kitchen;
 import com.group4bistro.domain.kitchen.KitchenDisplay;
@@ -23,13 +31,6 @@ import com.group4bistro.domain.pricing.RegularPricing;
 import com.group4bistro.domain.pricing.StudentDiscountPricing;
 import com.group4bistro.persistence.MenuRepository;
 import com.group4bistro.persistence.OrderRepository;
-import org.springframework.stereotype.Service;
-
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * Facade pattern: the single entry point into the restaurant system.
@@ -115,12 +116,24 @@ public class RestaurantFacade {
 
     // Kitchen: Command and Observer
 
+        /**
+     * Sends a placed order to the kitchen by its id.
+     *
+     * @return false if no order with that id has been placed
+     * @throws IllegalStateException if the order is already in the kitchen
+     */
+    public boolean sendToKitchen(String orderId) {
+        Optional<Order> order = findOrder(orderId);
+        if (order.isEmpty()) {
+            return false;
+        }
+        sendToKitchen(order.get());
+        return true;
+    }
+
     /**
      * Sends an order to the kitchen as a SendToKitchenCommand (Command).
      * Every attached observer hears about it (Observer).
-     *
-     * Takes the Order itself until the order repository is in place; then a
-     * sendToKitchen(orderId) overload looks the order up and calls this.
      *
      * @throws IllegalStateException if the order is already in the kitchen
      */
