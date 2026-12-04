@@ -13,11 +13,22 @@ import com.group4bistro.domain.order.BaseOrderItem;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.domain.order.OrderBuilder;
 import com.group4bistro.domain.order.OrderItem;
+import com.group4bistro.domain.payment.LegacyPosTerminal;
+import com.group4bistro.domain.payment.PaymentProcessor;
+import com.group4bistro.domain.payment.PaymentResult;
+import com.group4bistro.domain.payment.PosTerminalAdapter;
+import com.group4bistro.domain.pricing.HappyHourPricing;
+import com.group4bistro.domain.pricing.PricingStrategy;
+import com.group4bistro.domain.pricing.RegularPricing;
+import com.group4bistro.domain.pricing.StudentDiscountPricing;
 import com.group4bistro.persistence.MenuRepository;
 import com.group4bistro.persistence.OrderRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -28,8 +39,8 @@ import java.util.Optional;
  *
  * Planned methods (add yours here as your feature lands):
  *   Ganesh    - sendToKitchen(orderId), cancelOrder(orderId), undoLastCommand()
- *   Thejashvi - checkout(orderId, pricingStrategyName) applies a PricingStrategy
- *               and pays through a PaymentProcessor
+ *   Thejashvi - getPricingStrategies() and checkout(order, pricingStrategyKey) are in;
+ *               checkout(orderId, pricingStrategyKey) follows once findOrder(orderId) lands
  */
 @Service
 public class RestaurantFacade {
@@ -39,6 +50,8 @@ public class RestaurantFacade {
     private final Kitchen kitchen;
     private final KitchenDisplay kitchenDisplay;
     private final WaiterNotifier waiterNotifier;
+    private final Map<String, PricingStrategy> pricingStrategies = new LinkedHashMap<>();
+    private final PaymentProcessor paymentProcessor;
 
     public RestaurantFacade(MenuRepository menuRepository, OrderRepository orderRepository) {
         this.menuRepository = menuRepository;
@@ -48,6 +61,10 @@ public class RestaurantFacade {
         this.waiterNotifier = new WaiterNotifier();
         kitchen.attach(kitchenDisplay);
         kitchen.attach(waiterNotifier);
+        pricingStrategies.put("REGULAR", new RegularPricing());
+        pricingStrategies.put("HAPPY_HOUR", new HappyHourPricing());
+        pricingStrategies.put("STUDENT", new StudentDiscountPricing());
+        this.paymentProcessor = new PosTerminalAdapter(new LegacyPosTerminal());
     }
 
     /** The whole menu as a Composite tree. */
@@ -153,5 +170,32 @@ public class RestaurantFacade {
     /** Every message sent to the waiter, oldest first. */
     public List<String> getWaiterMessages() {
         return waiterNotifier.getMessages();
+    }
+
+    /** Every pricing strategy by key (REGULAR, HAPPY_HOUR, STUDENT), in display order. */
+    public Map<String, PricingStrategy> getPricingStrategies() {
+        return Collections.unmodifiableMap(pricingStrategies);
+    }
+
+    /**
+     * Prices the order with the chosen strategy (Strategy) and charges the
+     * result through the POS terminal (Adapter).
+     *
+     * Takes the Order itself until the order repository is in place; then a
+     * checkout(orderId, pricingStrategyKey) overload looks the order up and calls this.
+     *
+     * @throws IllegalArgumentException if the strategy key is unknown
+     */
+    public CheckoutResult checkout(Order order, String pricingStrategyKey) {
+        PricingStrategy strategy = pricingStrategyKey == null
+                ? null
+                : pricingStrategies.get(pricingStrategyKey.toUpperCase());
+        if (strategy == null) {
+            throw new IllegalArgumentException("Unknown pricing strategy: " + pricingStrategyKey);
+        }
+        double subtotal = order.getSubtotal();
+        double amountDue = strategy.apply(subtotal);
+        PaymentResult payment = paymentProcessor.pay(order.getId(), amountDue);
+        return new CheckoutResult(order.getId(), subtotal, strategy.getName(), amountDue, payment);
     }
 }
