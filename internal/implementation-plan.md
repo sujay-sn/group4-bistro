@@ -44,12 +44,12 @@ Submission: one zip named `Group4_Milestone1.zip`, uploaded by Sujay. It contain
 
 ### Ganesh: kitchen (Command, Observer)
 
-- [ ] `Kitchen` acting as the invoker: a queue of `OrderCommand`s and a history stack for undo (it becomes a Singleton in Milestone 2, so keep it easy to convert: one place creates it)
-- [ ] `SendToKitchenCommand`, `CancelOrderCommand` implementing `OrderCommand`
-- [ ] Observer subject logic in `Kitchen` (attach, detach, notify) and `KitchenDisplay`, `WaiterNotifier` implementing `OrderObserver`
+- [x] `Kitchen` acting as the invoker: a queue of `OrderCommand`s and a history stack for undo (it becomes a Singleton in Milestone 2, so keep it easy to convert: one place creates it)
+- [x] `SendToKitchenCommand`, `CancelOrderCommand` implementing `OrderCommand`
+- [x] Observer subject logic in `Kitchen` (attach, detach, notify) and `KitchenDisplay`, `WaiterNotifier` implementing `OrderObserver`
 - [ ] Facade: `sendToKitchen(orderId)`, `cancelOrder(orderId)`, `undoLastCommand()`
-- [ ] Optional for Milestone 1: kitchen endpoints from `contracts/api-contract.md`
-- [ ] `KitchenPatternDemo` (`@Order(30)`). Until Sakshi's builder lands, build test orders with the `Order` constructor directly.
+- [x] Optional for Milestone 1: kitchen endpoints from `contracts/api-contract.md`
+- [x] `KitchenPatternDemo` (`@Order(30)`). Until Sakshi's builder lands, build test orders with the `Order` constructor directly.
 - [ ] Doc: problem statement and functionality review, Command and Observer snippets
 
 ### Thejashvi: pricing and payment (Strategy, Adapter)

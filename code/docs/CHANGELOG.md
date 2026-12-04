@@ -16,3 +16,8 @@ Running log of design and code changes. Milestone 2 asks for "what changed since
 - Shared contracts for teammates: `OrderItem`, `Order`, `OrderCommand`, `OrderObserver`, `OrderEvent`, `PricingStrategy`, `PaymentProcessor`, `PaymentResult`.
 - Startup console demo framework (`PatternDemo`, `PatternDemoRunner`) with the menu demo.
 - Order subsystem (Sakshi): Decorator add-ons (`BaseOrderItem`, abstract `AddOnDecorator`, `ExtraCheese` $1.50, `MakeItCombo` $4.50, `ExtraSpicy` $0.75) with an `AddOn` enum mapping API codes to decorators; Builder (`OrderBuilder`, ids from `ORD-1001`). `OrderRepository` with an in-memory implementation. `RestaurantFacade` gains `placeOrder(table, customer, notes, List<OrderLine>)` and `findOrder(orderId)`, and its constructor now also takes an `OrderRepository`. New endpoints `POST /api/orders` and `GET /api/orders/{orderId}`. Order demo at `@Order(20)`.
+- Kitchen subsystem: Command with `Kitchen` as both invoker (pending queue, history stack for undo) and receiver (ticket list), plus `SendToKitchenCommand` and `CancelOrderCommand`.
+- Kitchen Observer: `Kitchen` as the subject, with `KitchenDisplay` and `WaiterNotifier` as observers. `OrderEvent` gains `SEND_UNDONE` and `CANCEL_UNDONE`.
+- `RestaurantFacade` gains `sendToKitchen(Order)`, `cancelOrder(orderId)`, `undoLastCommand()` and `getKitchenQueue()`; `sendToKitchen(orderId)` follows once orders are stored.
+- Kitchen API: `KitchenController` with `GET /api/kitchen/queue`, `POST /api/kitchen/orders/{orderId}/cancel` and `POST /api/kitchen/undo`, mapped by `KitchenMapper` to `KitchenQueueResponse` and `KitchenTicketResponse`.
+- Startup console demo: `KitchenPatternDemo` at `@Order(30)`.
