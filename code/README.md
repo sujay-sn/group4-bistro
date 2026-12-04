@@ -103,10 +103,9 @@ backend/src/main/java/com/group4bistro/
   api/                 REST controllers and response objects
   facade/              RestaurantFacade, the single entry point
   domain/              all design patterns, plain Java with no Spring
-    menu/  order/  kitchen/  pricing/  payment/  checkout/
+    menu/  order/  kitchen/  pricing/  payment/
   persistence/         storage interfaces and implementations
   demo/                startup console demo
 frontend/src/
   pages/  components/  api/
-docs/                  architecture.md, uml/ (class diagram), CHANGELOG.md
 ```
