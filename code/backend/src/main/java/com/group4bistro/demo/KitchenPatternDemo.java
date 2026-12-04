@@ -11,7 +11,7 @@ import com.group4bistro.domain.order.OrderItem;
 import com.group4bistro.facade.RestaurantFacade;
 
 /**
- * Console demo for the kitchen: Command and Observer. Owner: Ganesh.
+ * Console demo for the kitchen: Command and Observer.
  */
 @Component
 @org.springframework.core.annotation.Order(30)

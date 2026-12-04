@@ -1,4 +1,4 @@
-"""Exports the UML class diagram to code/docs/uml/ as a PDF and as PNG images.
+"""Exports the UML class diagram to docs/uml/ as a PDF and as PNG images.
 
 Run from anywhere:  python internal/m1-doc/export_uml.py
 Needs: pip install reportlab pymupdf
@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE))
 import build_m1_pdf  # noqa: E402,F401  (registers the fonts the diagram uses)
 from uml import uml_part_a, uml_part_b  # noqa: E402
 
-OUT = HERE.parents[1] / "code" / "docs" / "uml"
+OUT = HERE.parents[1] / "docs" / "uml"
 MARGIN = 24
 
 

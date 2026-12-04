@@ -43,11 +43,11 @@ flowchart LR
     repo --> store[("In-memory now, H2 in Milestone 2")]
 ```
 
-The patterns live in a plain-Java `domain` layer with no Spring code, so each one can be read and tested on its own. More detail in [`code/docs/architecture.md`](code/docs/architecture.md).
+The patterns live in a plain-Java `domain` layer with no Spring code, so each one can be read and tested on its own. More detail in [`docs/architecture.md`](docs/architecture.md).
 
-![UML class diagram: facade, menu, and order packages](code/docs/uml/class-diagram-1-facade-menu-order.png)
+![UML class diagram: facade, menu, and order packages](docs/uml/class-diagram-1-facade-menu-order.png)
 
-The second half of the class diagram (kitchen, pricing, payment, checkout) is in [`code/docs/uml/`](code/docs/uml/). Dashed boxes are Milestone 2 patterns.
+The second half of the class diagram (kitchen, pricing, payment, checkout) is in [`docs/uml/`](docs/uml/). Dashed boxes are Milestone 2 patterns.
 
 ## Status
 
@@ -81,8 +81,8 @@ On startup the backend prints a walkthrough of every pattern implemented so far.
 ├── AGENTS.md            working rules for the team and for AI coding assistants
 ├── code/                everything that gets submitted
 │   ├── backend/         Spring Boot API (com.group4bistro)
-│   ├── frontend/        React + Vite app
-│   └── docs/            architecture, UML, changelog
+│   └── frontend/        React + Vite app
+├── docs/                architecture, UML, changelog
 ├── internal/            plan, shared contracts, document build scripts
 ├── milestones/          submitted documents (m1, m2, final)
 ├── presentation/        slides and demo script

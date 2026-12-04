@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Console demo for pricing and payment: Strategy and Adapter. Owner: Thejashvi.
+ * Console demo for pricing and payment: Strategy and Adapter.
  */
 @Component
 @org.springframework.core.annotation.Order(40)

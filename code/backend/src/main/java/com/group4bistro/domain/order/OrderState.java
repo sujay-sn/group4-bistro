@@ -1,8 +1,6 @@
 package com.group4bistro.domain.order;
 
 /**
- * SHARED CONTRACT. Owner: Sakshi (Milestone 2).
- *
  * State pattern: one class per order status (Placed, Preparing, Ready,
  * Served, Paid, Cancelled). Each state decides which moves are allowed and
  * throws IllegalStateException for an invalid one, e.g. cancelling an order

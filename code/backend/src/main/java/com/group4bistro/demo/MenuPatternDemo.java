@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Console demo for the menu subsystem: Composite and Factory Method. Owner: Sujay.
+ * Console demo for the menu subsystem: Composite and Factory Method.
  */
 @Component
 @Order(10)

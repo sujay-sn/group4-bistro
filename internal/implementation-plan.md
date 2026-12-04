@@ -90,7 +90,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work.
 
 ### Everyone
 
-- [ ] "What changed since Milestone 1" section, driven by `code/docs/CHANGELOG.md`
+- [ ] "What changed since Milestone 1" section, driven by `docs/CHANGELOG.md`
 
 ## Final submission
 

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Console demo for the order subsystem: Decorator and Builder. Owner: Sakshi.
+ * Console demo for the order subsystem: Decorator and Builder.
  *
  * Spring's @Order is written in full because the domain class Order has the same name.
  */

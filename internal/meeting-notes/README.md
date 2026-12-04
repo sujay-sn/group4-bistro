@@ -14,4 +14,4 @@ Attendees: Sujay, Sakshi, Ganesh, Thejashvi
 - [ ] Owner: task, due date
 ```
 
-Decisions that change a class, interface, or endpoint also go in `code/docs/CHANGELOG.md`.
+Decisions that change a class, interface, or endpoint also go in `docs/CHANGELOG.md`.

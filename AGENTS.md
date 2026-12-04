@@ -38,7 +38,7 @@ Don't implement a pattern in someone else's area without telling them, so every 
 - Storage always sits behind an interface in `persistence/` (for example `MenuRepository`). Milestone 1 uses in-memory implementations; Milestone 2 adds database-backed ones.
 - Don't put JPA annotations on pattern classes (Milestone 2). Use separate entity classes plus a mapper.
 - Each pattern class gets a short Javadoc naming the pattern and its role (for example "Decorator pattern: concrete decorator").
-- Shared contract files are marked `SHARED CONTRACT` in their Javadoc: you may **add** methods, but don't rename or remove existing ones without a team heads-up.
+- The shared interfaces listed in `internal/contracts/interfaces.md` are contracts between teammates: you may **add** methods, but don't rename or remove existing ones without a team heads-up. Keep owner names and team notes out of the code itself, since `code/` is what gets submitted.
 
 ## Startup demo
 
@@ -49,7 +49,7 @@ Each person adds a class in `demo/` implementing `PatternDemo`, annotated `@Comp
 - Branch per feature: `feature/<area>-<short-name>`, e.g. `feature/order-builder`.
 - Open a pull request into `main`; one teammate reviews before merging. Never push straight to `main`.
 - Run `mvnw test` (and `npm run build` if you touched the frontend) before opening a PR.
-- Add a line to `code/docs/CHANGELOG.md` whenever a class, interface, or endpoint changes shape.
+- Add a line to `docs/CHANGELOG.md` whenever a class, interface, or endpoint changes shape.
 
 ## Running locally
 

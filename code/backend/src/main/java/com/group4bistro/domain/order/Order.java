@@ -3,13 +3,10 @@ package com.group4bistro.domain.order;
 import java.util.List;
 
 /**
- * SHARED CONTRACT. Owner: Sakshi (Milestone 1).
- *
- * The product built by the OrderBuilder (Builder pattern). Kept minimal so
- * Ganesh (kitchen) and Thejashvi (pricing and payment) can code against it
- * from day one. Sakshi can extend it; keep the existing getters stable, since
- * other packages depend on them. In Milestone 2, Sakshi adds the current OrderState here
- * (State pattern), with advance() and cancel() delegating to it.
+ * The product built by the OrderBuilder (Builder pattern): a table's order,
+ * its items (plain dishes or dishes wrapped in add-on decorators), and notes.
+ * In Milestone 2 it also holds its current OrderState (State pattern), with
+ * advance() and cancel() delegating to it.
  */
 public class Order {
 

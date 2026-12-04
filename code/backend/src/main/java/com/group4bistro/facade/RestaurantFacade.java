@@ -36,11 +36,6 @@ import java.util.Optional;
  *
  * Controllers and the console demo call this class only; they never reach
  * into the menu, order, kitchen, pricing or payment packages directly.
- *
- * Planned methods (add yours here as your feature lands):
- *   Ganesh    - sendToKitchen(orderId), cancelOrder(orderId), undoLastCommand()
- *   Thejashvi - getPricingStrategies() and checkout(order, pricingStrategyKey) are in;
- *               checkout(orderId, pricingStrategyKey) follows once findOrder(orderId) lands
  */
 @Service
 public class RestaurantFacade {
@@ -118,7 +113,7 @@ public class RestaurantFacade {
         return item;
     }
 
-    // Kitchen (Ganesh): Command and Observer
+    // Kitchen: Command and Observer
 
     /**
      * Sends an order to the kitchen as a SendToKitchenCommand (Command).

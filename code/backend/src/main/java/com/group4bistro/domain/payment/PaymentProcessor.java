@@ -1,8 +1,6 @@
 package com.group4bistro.domain.payment;
 
 /**
- * SHARED CONTRACT. Owner: Thejashvi (Milestone 1).
- *
  * Adapter pattern: the target interface our code talks to. The legacy POS
  * terminal (the adaptee) has an awkward API; the POS adapter IS-A
  * PaymentProcessor and HAS-A legacy terminal, translating between the two.

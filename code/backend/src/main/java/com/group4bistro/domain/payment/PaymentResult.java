@@ -1,8 +1,6 @@
 package com.group4bistro.domain.payment;
 
 /**
- * SHARED CONTRACT. Owner: Thejashvi (Milestone 1).
- *
  * Outcome of a payment attempt, in our own clean format regardless of which
  * payment system handled it.
  */

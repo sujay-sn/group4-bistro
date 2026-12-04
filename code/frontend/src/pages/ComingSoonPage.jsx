@@ -3,7 +3,7 @@ export default function ComingSoonPage({ page }) {
     <section className="coming-soon">
       <h1>{page.label}</h1>
       <p>{page.summary}</p>
-      <p className="muted">Planned for Milestone 2. Owner: {page.owner}.</p>
+      <p className="muted">Planned for Milestone 2.</p>
     </section>
   )
 }

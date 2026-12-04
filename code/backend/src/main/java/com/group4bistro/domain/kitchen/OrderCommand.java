@@ -1,8 +1,6 @@
 package com.group4bistro.domain.kitchen;
 
 /**
- * SHARED CONTRACT. Owner: Ganesh (Milestone 1).
- *
  * Command pattern: a request to the kitchen wrapped as an object, so it can
  * be queued, executed later, and undone.
  */
