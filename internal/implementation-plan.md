@@ -21,14 +21,14 @@ Submission: one zip named `Group4_Milestone1.zip`, uploaded by Sujay. It contain
 - [x] Composite menu tree: `MenuComponent`, `MenuCategory`, `MenuItem`
 - [x] Factory Method: `MenuItemFactory` plus `StarterFactory`, `MainCourseFactory`, `DessertFactory`, `BeverageFactory` and products `Starter`, `MainCourse`, `Dessert`, `Beverage`
 - [x] `MenuSeeder`, `MenuRepository` and `InMemoryMenuRepository`
-- [x] `RestaurantFacade` foundation with menu methods (it becomes the Facade pattern in Milestone 2)
+- [x] `RestaurantFacade` foundation (a basic facade now; completed as the Facade pattern in Milestone 2)
 - [x] `GET /api/menu`, `GET /api/menu/items/{itemId}`
 - [x] Startup demo framework (`PatternDemo`, `PatternDemoRunner`) and `MenuPatternDemo`
 - [x] React menu page rendering the tree, placeholder pages for teammates
 - [x] Shared contracts for everyone (see `contracts/interfaces.md`)
 - [x] README, unit tests for the menu
 - [x] Milestone 1 document and PDF build (`internal/m1-doc/`)
-- [ ] Merge teammates' snippets into the document, rebuild the PDF
+- [x] Merge teammates' snippets into the document, rebuild the PDF
 - [ ] Build the final zip and submit
 
 ### Sakshi: orders (Builder, Decorator)
@@ -68,7 +68,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work.
 
 ### Sujay: Facade
 
-- [ ] `RestaurantFacade` grows to cover orders, the kitchen, and checkout, so controllers and the React app only ever talk to it
+- [ ] Complete `RestaurantFacade`: send to kitchen and checkout by order id, and every Milestone 2 feature behind it, so controllers and the React app only ever talk to it
 - [ ] Database setup: H2, Spring Data JPA, entity classes and mappers (no JPA annotations on pattern classes)
 
 ### Sakshi: State

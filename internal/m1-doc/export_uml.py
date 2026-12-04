@@ -34,7 +34,7 @@ def main():
     print(f"Wrote {pdf_path}")
 
     try:
-        import fitz  # PyMuPDF
+        import pymupdf as fitz
     except ImportError:
         print("PyMuPDF not installed, skipping PNG export (pip install pymupdf)")
         return

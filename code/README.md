@@ -61,17 +61,36 @@ mvnw.cmd test                 # Windows
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/menu` | Full menu as a| Pattern | Where | Milestone |
+| GET | `/api/menu` | Full menu as a tree of categories and items |
+| GET | `/api/menu/items/{itemId}` | One menu item, e.g. `/api/menu/items/M204`; 404 if not found |
+| POST | `/api/orders` | Place an order for a table, with add-ons (`EXTRA_CHEESE`, `MAKE_IT_COMBO`, `EXTRA_SPICY`); 201 with the order, 400 for bad input |
+| GET | `/api/orders/{orderId}` | One order, e.g. `/api/orders/ORD-1001`; 404 if not found |
+| GET | `/api/kitchen/queue` | Orders currently in the kitchen |
+| POST | `/api/kitchen/orders/{orderId}/cancel` | Cancel an order in the kitchen; 404 if it isn't there |
+| POST | `/api/kitchen/undo` | Undo the most recent kitchen command |
+| GET | `/api/pricing/strategies` | Available pricing strategies: regular, happy hour, student |
+
+Example order (macOS / Linux shell):
+
+```bash
+curl -X POST http://localhost:8080/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{"tableNumber":5,"customerName":"Alex","items":[{"menuItemId":"M203","addOns":["EXTRA_CHEESE","MAKE_IT_COMBO"]}]}'
+```
+
+## Design patterns
+
+| Pattern | Where | Milestone |
 |---|---|---|
 | Composite | `domain/menu`: `MenuComponent`, `MenuCategory`, `MenuItem` | 1 |
 | Factory Method | `domain/menu`: `MenuItemFactory` and one factory per item type | 1 |
-| Builder | `domain/order` | 1 |
-| Decorator | `domain/order` (order add-ons) | 1 |
-| Command | `domain/kitchen` | 1 |
-| Observer | `domain/kitchen` | 1 |
-| Strategy | `domain/pricing` | 1 |
-| Adapter | `domain/payment` | 1 |
-| Facade | `facade/RestaurantFacade` (menu in Milestone 1, the whole system in Milestone 2) | 2 |
+| Builder | `domain/order`: `OrderBuilder` | 1 |
+| Decorator | `domain/order`: `AddOnDecorator` with `ExtraCheese`, `MakeItCombo`, `ExtraSpicy` | 1 |
+| Command | `domain/kitchen`: `Kitchen`, `SendToKitchenCommand`, `CancelOrderCommand` | 1 |
+| Observer | `domain/kitchen`: `Kitchen`, `KitchenDisplay`, `WaiterNotifier` | 1 |
+| Strategy | `domain/pricing`: `RegularPricing`, `HappyHourPricing`, `StudentDiscountPricing` | 1 |
+| Adapter | `domain/payment`: `PosTerminalAdapter` wrapping `LegacyPosTerminal` | 1 |
+| Facade | `facade/RestaurantFacade` | 2 |
 | State | `domain/order` (order lifecycle) | 2 |
 | Singleton | `domain/kitchen` (`Kitchen`) | 2 |
 | Template Method | `domain/checkout` (dine-in and takeout checkout) | 2 |

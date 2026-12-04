@@ -315,7 +315,9 @@ def build(path):
     story.append(Spacer(1, 6))
     story.append(para(
         "Every request enters through `RestaurantFacade`, which delegates to four packages. In Milestone 1 "
-        "it covers the menu; in Milestone 2 it grows to cover orders, the kitchen, and checkout. Two links "
+        "it is a basic facade: it already fronts the menu, orders, kitchen, and pricing, but sending to the "
+        "kitchen and checkout still take a whole `Order`. Milestone 2 completes it with order-id lookups and "
+        "puts every new feature behind it. Two links "
         "cross packages: `BaseOrderItem` wraps a `MenuItem` from the menu, and kitchen commands and "
         "checkout both act on an `Order`. Dashed boxes are the Milestone 2 patterns (State, Singleton, "
         "Template Method), shown now so the full design is visible. A database ER diagram follows in "
@@ -402,34 +404,218 @@ starterCategory.add(starters.createItem("S101", "Garlic Bread",
         "Builder: assembling orders", "`OrderBuilder` and `Order` in `domain/order`",
         "`OrderBuilder` assembles an `Order` step by step (table, customer, items, notes) and validates "
         "it in `build()`, so an order can never exist without a table number or at least one item.",
-        pending_note="Code snippet to be added by Sakshi: the core of `OrderBuilder`.")
+        """
+public class OrderBuilder {
+    private static final AtomicInteger NEXT_ID = new AtomicInteger(1001);
+
+    private int tableNumber;
+    private String customerName = "";
+    private final List<OrderItem> items = new ArrayList<>();
+    private String notes = "";
+
+    public OrderBuilder forTable(int tableNumber) {
+        this.tableNumber = tableNumber;
+        return this;
+    }
+
+    // customer(...), addItem(...) and notes(...) follow the same fluent pattern
+
+    public Order build() {
+        if (tableNumber <= 0) {
+            throw new IllegalArgumentException(
+                    "Table number must be greater than 0, got " + tableNumber);
+        }
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("An order needs at least one item");
+        }
+        String id = "ORD-" + NEXT_ID.getAndIncrement();
+        return new Order(id, tableNumber, customerName, items, notes);
+    }
+}
+
+// RestaurantFacade.placeOrder assembles the order step by step
+OrderBuilder builder = new OrderBuilder()
+        .forTable(tableNumber)
+        .customer(customerName)
+        .notes(notes);
+""")
     story += pattern(
         "Decorator: order add-ons", "`AddOnDecorator`, `ExtraCheese`, `MakeItCombo`, `ExtraSpicy` in `domain/order`",
         "Each add-on IS-A `OrderItem` and HAS-A wrapped `OrderItem`. Stacking add-ons extends the "
         "description and adds to the price without a subclass for every combination.",
-        pending_note="Code snippet to be added by Sakshi: `AddOnDecorator` and one concrete add-on.")
+        """
+public abstract class AddOnDecorator implements OrderItem {
+    private final OrderItem wrapped;
+
+    public AddOnDecorator(OrderItem wrapped) {
+        if (wrapped == null) {
+            throw new IllegalArgumentException("An add-on needs an item to wrap");
+        }
+        this.wrapped = wrapped;
+    }
+
+    public OrderItem getWrapped() {
+        return wrapped;
+    }
+}
+
+public class ExtraCheese extends AddOnDecorator {
+    public static final double PRICE = 1.50;
+
+    public ExtraCheese(OrderItem wrapped) {
+        super(wrapped);
+    }
+
+    @Override
+    public String getDescription() {
+        return getWrapped().getDescription() + " + Extra Cheese";
+    }
+
+    @Override
+    public double getPrice() {
+        return getWrapped().getPrice() + PRICE;
+    }
+}
+
+// RestaurantFacade wraps each dish in the add-ons the customer picked
+OrderItem item = new BaseOrderItem(menuItem);
+for (String code : line.addOns()) {
+    item = AddOn.fromCode(code).applyTo(item);
+}
+""")
     story += pattern(
         "Command: kitchen requests", "`OrderCommand`, `SendToKitchenCommand`, `CancelOrderCommand`, `Kitchen` in `domain/kitchen`",
         "Kitchen requests are objects implementing `OrderCommand`. The `Kitchen` queues and executes "
         "them and keeps a history, so the last command can be undone.",
-        pending_note="Code snippet to be added by Ganesh: one command plus the `Kitchen` execute and undo methods.")
+        """
+public class SendToKitchenCommand implements OrderCommand {
+    private final Kitchen kitchen;
+    private final Order order;
+
+    @Override
+    public void execute() {
+        kitchen.addTicket(order);
+        kitchen.notifyObservers(order, OrderEvent.SENT_TO_KITCHEN);
+    }
+
+    @Override
+    public void undo() {
+        kitchen.removeTicket(order);
+        kitchen.notifyObservers(order, OrderEvent.SEND_UNDONE);
+    }
+}
+
+// Kitchen as the invoker: queue, run in arrival order, keep a history for undo
+public void runPending() {
+    while (!pending.isEmpty()) {
+        OrderCommand command = pending.removeFirst();
+        command.execute();
+        history.push(command);
+    }
+}
+
+public Optional<OrderCommand> undoLast() {
+    if (history.isEmpty()) {
+        return Optional.empty();
+    }
+    OrderCommand last = history.pop();
+    last.undo();
+    return Optional.of(last);
+}
+""")
     story += pattern(
         "Observer: order notifications", "`OrderObserver`, `KitchenDisplay`, `WaiterNotifier` in `domain/kitchen`",
-        "The kitchen notifies every attached `OrderObserver` when an order is sent or cancelled. In "
+        "The kitchen notifies every attached `OrderObserver` when an order is sent or cancelled, or when "
+        "either is undone. In "
         "Milestone 2 a live browser feed becomes one more observer.",
-        pending_note="Code snippet to be added by Ganesh: the notify logic and one observer.")
+        """
+// Kitchen as the subject
+public void attach(OrderObserver observer) {
+    if (!observers.contains(observer)) {
+        observers.add(observer);
+    }
+}
+
+public void notifyObservers(Order order, OrderEvent event) {
+    for (OrderObserver observer : List.copyOf(observers)) {
+        observer.update(order, event);
+    }
+}
+
+// A concrete observer: the waiter's buzzer
+public class WaiterNotifier implements OrderObserver {
+    private final List<String> messages = new ArrayList<>();
+
+    @Override
+    public void update(Order order, OrderEvent event) {
+        String text = switch (event) {
+            case SENT_TO_KITCHEN -> "order " + order.getId() + " is now being prepared";
+            case CANCELLED -> "order " + order.getId() + " was cancelled";
+            case SEND_UNDONE -> "order " + order.getId() + " was pulled back from the kitchen";
+            case CANCEL_UNDONE -> "cancel of order " + order.getId()
+            + " was reversed, it is cooking again";
+        };
+        messages.add("Waiter, table " + order.getTableNumber() + ": " + text);
+    }
+}
+""")
     story += pattern(
         "Strategy: pricing", "`PricingStrategy` and its three implementations in `domain/pricing`",
         "`RegularPricing`, `HappyHourPricing`, and `StudentDiscountPricing` implement "
         "`PricingStrategy`, and checkout swaps between them at runtime without any if-else on the "
         "discount type.",
-        pending_note="Code snippet to be added by Thejashvi: the strategy interface in use and one strategy.")
+        """
+public class HappyHourPricing implements PricingStrategy {
+    private static final double DISCOUNT = 0.20;
+
+    @Override
+    public String getName() {
+        return "Happy hour (20% off)";
+    }
+
+    @Override
+    public double apply(double subtotal) {
+        return roundToCents(subtotal * (1 - DISCOUNT));
+    }
+}
+
+// RestaurantFacade picks the strategy by key at runtime, with no if-else on the type
+pricingStrategies.put("REGULAR", new RegularPricing());
+pricingStrategies.put("HAPPY_HOUR", new HappyHourPricing());
+pricingStrategies.put("STUDENT", new StudentDiscountPricing());
+
+PricingStrategy strategy = pricingStrategies.get(pricingStrategyKey.toUpperCase());
+double subtotal = order.getSubtotal();
+double amountDue = strategy.apply(subtotal);
+""")
     story += pattern(
         "Adapter: legacy payment terminal", "`PaymentProcessor`, `PosTerminalAdapter`, `LegacyPosTerminal` in `domain/payment`",
         "The legacy POS terminal has an awkward API with its own amount and status formats. "
         "`PosTerminalAdapter` IS-A `PaymentProcessor` and HAS-A `LegacyPosTerminal`, translating the "
         "clean `pay(orderId, amount)` call into the terminal's format and back into a `PaymentResult`.",
-        pending_note="Code snippet to be added by Thejashvi: `PosTerminalAdapter`.")
+        """
+public class PosTerminalAdapter implements PaymentProcessor {
+    private final LegacyPosTerminal terminal;
+
+    public PosTerminalAdapter(LegacyPosTerminal terminal) {
+        this.terminal = terminal;
+    }
+
+    @Override
+    public PaymentResult pay(String orderId, double amount) {
+        long amountInCents = Math.round(amount * 100);
+        int status = terminal.processTransaction(orderId, amountInCents);
+        if (status == LegacyPosTerminal.STATUS_APPROVED) {
+            return new PaymentResult(true, terminal.getLastAuthCode(), "Approved");
+        }
+        return new PaymentResult(false, null, describe(status));
+    }
+}
+
+// The adaptee's API we cannot change: cents in, a numeric status code out
+public int processTransaction(String reference, long amountInCents)
+public String getLastAuthCode()
+""")
     # 5. Tech stack
     story.append(CondPageBreak(3.2 * inch))
     story.append(section("Tech Stack"))
@@ -440,7 +626,7 @@ starterCategory.add(starters.createItem("S101", "Garlic Bread",
         ["Build", "Maven, via the bundled Maven wrapper", "No local Maven install needed"],
         ["Frontend", "React 19, Vite 8", "Vite proxies `/api` to the backend during development"],
         ["Storage", "In-memory repositories", "Milestone 2 moves to H2 with Spring Data JPA"],
-        ["Testing", "JUnit 5 (Spring Boot test starter)", "Unit tests for the menu, plus a context-load test"],
+        ["Testing", "JUnit 5 (Spring Boot test starter)", "Unit tests for the menu, orders, and kitchen, plus a context-load test"],
         ["Collaboration", "Git and GitHub", "Feature branches, reviewed pull requests into `main`"],
     ], [1.15 * inch, 2.1 * inch, CONTENT_W - 3.25 * inch]))
     story.append(Spacer(1, 16))
@@ -458,15 +644,16 @@ starterCategory.add(starters.createItem("S101", "Garlic Bread",
         ["Place an order for a table, with add-ons such as extra cheese or a combo, and get a correct total",
          "`POST /api/orders`, `GET /api/orders/{orderId}`"],
         ["Send an order to the kitchen, cancel it, and undo the last kitchen command",
-         "Startup console demo, kitchen section"],
+         "Startup console demo, kitchen section; `GET /api/kitchen/queue`, "
+         "`POST /api/kitchen/orders/{orderId}/cancel`, `POST /api/kitchen/undo`"],
         ["Notify the kitchen display and the waiter whenever an order is sent or cancelled",
          "Startup console demo, kitchen section"],
         ["Price an order as regular, happy hour, or student discount, chosen at runtime",
-         "Startup console demo, pricing section"],
+         "Startup console demo, pricing section; `GET /api/pricing/strategies`"],
         ["Pay through a legacy POS terminal via an adapter and get a clean payment result",
          "Startup console demo, payment section"],
         ["Walk through every pattern in the console each time the backend starts", "`mvnw spring-boot:run`"],
-        ["Automated tests for the menu tree and factories", "`mvnw test`"],
+        ["Automated tests for the menu, orders (builder, decorators, facade), and kitchen (commands, observers)", "`mvnw test`"],
     ], [CONTENT_W * 0.6, CONTENT_W * 0.4]))
     story.append(Spacer(1, 16))
 
@@ -475,7 +662,7 @@ starterCategory.add(starters.createItem("S101", "Garlic Bread",
     story.append(section("Functionalities Planned for Milestone 2"))
     story.append(table([
         ["Functionality", "Pattern", "Owner"],
-        ["`RestaurantFacade` grows from the menu to cover orders, the kitchen, and checkout behind one interface",
+        ["`RestaurantFacade` completed: send to kitchen and checkout by order id, and every Milestone 2 feature behind one interface",
          "Facade", "Sujay"],
         ["Order lifecycle: Placed, Preparing, Ready, Served, Paid, Cancelled, with invalid moves rejected",
          "State", "Sakshi"],

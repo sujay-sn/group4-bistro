@@ -23,7 +23,7 @@ SANS_BOLD = "Sans-Bold"
 M, O = 200, 612
 O_H = 348
 K = O + O_H + 24
-K_H = 380
+K_H = 396
 P = K + K_H + 24
 P_H = 440
 DASH = [4, 3]
@@ -186,6 +186,9 @@ def _order(c):
     c.text(656, O + 124, "wraps", anchor="end", color=QUIET)
     c.tri_up(580, O + 224)
     c.path([(580, O + 236), (580, O + 264)])
+    # AddOn maps API codes to decorators
+    c.cls(272, O + 264, 152, 68, "AddOn \u00abenum\u00bb", ["+ fromCode(code)", "+ applyTo(item)"])
+    c.path([(424, O + 290), (440, O + 290)], dash=DASH, arrow=True)
     # State
     c.cls(40, O + 156, 216, 68, "OrderState \u00abinterface\u00bb",
           ["+ getName()", "+ advance(order), cancel(order)"], planned=True)
@@ -200,27 +203,27 @@ def _order(c):
 
 def _kitchen(c):
     c.pkg(K, K_H, "kitchen: Command, Observer (Singleton in Milestone 2)")
-    c.cls(248, K + 32, 264, 116, "Kitchen",
-          ["- queue, history: OrderCommand", "- observers: List<OrderObserver>",
-           "+ submit(command), undoLast()", "+ attach(observer), notify()",
-           "+ getInstance(): Singleton in M2"])
-    c.cls(40, K + 188, 208, 68, "OrderCommand \u00abinterface\u00bb",
+    c.cls(232, K + 32, 296, 132, "Kitchen",
+          ["- pending, history: OrderCommand", "- tickets: List<Order>",
+           "- observers: List<OrderObserver>", "+ submit(), runPending(), execute(), undoLast()",
+           "+ attach(), detach(), notifyObservers()", "+ getInstance(): Singleton in M2"])
+    c.cls(40, K + 204, 208, 68, "OrderCommand \u00abinterface\u00bb",
           ["+ execute(), undo()", "+ describe()"])
-    c.cls(472, K + 188, 216, 52, "OrderObserver \u00abinterface\u00bb",
+    c.cls(472, K + 204, 216, 52, "OrderObserver \u00abinterface\u00bb",
           ["+ update(order, OrderEvent)"])
-    c.cls(40, K + 296, 208, 68, "Concrete commands",
+    c.cls(40, K + 312, 208, 68, "Concrete commands",
           ["SendToKitchenCommand", "CancelOrderCommand"])
-    c.cls(472, K + 296, 216, 68, "Concrete observers", ["KitchenDisplay", "WaiterNotifier"])
-    c.dia_v(300, K + 148, 1, False)
-    c.path([(300, K + 160), (300, K + 172), (144, K + 172), (144, K + 188)], arrow=True)
-    c.text(222, K + 166, "queues 0..*", anchor="middle", color=QUIET)
-    c.dia_v(460, K + 148, 1, False)
-    c.path([(460, K + 160), (460, K + 172), (580, K + 172), (580, K + 188)], arrow=True)
-    c.text(540, K + 166, "notifies 0..*", anchor="middle", color=QUIET)
-    c.tri_up(144, K + 256)
-    c.path([(144, K + 268), (144, K + 296)], dash=DASH)
-    c.tri_up(580, K + 240)
-    c.path([(580, K + 252), (580, K + 296)], dash=DASH)
+    c.cls(472, K + 312, 216, 68, "Concrete observers", ["KitchenDisplay", "WaiterNotifier"])
+    c.dia_v(300, K + 164, 1, False)
+    c.path([(300, K + 176), (300, K + 188), (144, K + 188), (144, K + 204)], arrow=True)
+    c.text(214, K + 182, "queues 0..*", anchor="middle", color=QUIET)
+    c.dia_v(460, K + 164, 1, False)
+    c.path([(460, K + 176), (460, K + 188), (580, K + 188), (580, K + 204)], arrow=True)
+    c.text(548, K + 182, "notifies 0..*", anchor="middle", color=QUIET)
+    c.tri_up(144, K + 272)
+    c.path([(144, K + 284), (144, K + 312)], dash=DASH)
+    c.tri_up(580, K + 256)
+    c.path([(580, K + 268), (580, K + 312)], dash=DASH)
 
 
 def _payment(c):
@@ -238,9 +241,9 @@ def _payment(c):
     c.cls(448, P + 156, 240, 52, "PaymentProcessor \u00abinterface\u00bb",
           ["+ pay(orderId, amount)"])
     c.cls(448, P + 248, 240, 68, "PosTerminalAdapter",
-          ["- terminal: LegacyPosTerminal", "+ pay() translates the call"])
+          ["- terminal: LegacyPosTerminal", "+ pay(): converts cents and status"])
     c.cls(448, P + 356, 240, 68, "LegacyPosTerminal",
-          ["Legacy API with its own", "amount and status formats"])
+          ["+ processTransaction(ref, cents): int", "+ getLastAuthCode()"])
     c.path([(240, P + 116), (240, P + 136), (160, P + 136), (160, P + 156)], dash=DASH, arrow=True)
     c.text(200, P + 131, "applies", anchor="middle", color=QUIET)
     c.dia_v(432, P + 116, 1, False)
