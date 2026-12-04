@@ -8,7 +8,7 @@ Running log of design and code changes. Milestone 2 asks for "what changed since
 
 - Final pattern plan: two patterns per member in Milestone 1 (Composite, Factory Method, Builder, Decorator, Command, Observer, Strategy, Adapter) and one each in Milestone 2 (Facade, State, Singleton, Template Method). Menu State and Prototype are now stretch goals.
 
-- Rebalanced patterns to three per member. Singleton moves from the menu factories to the Kitchen (Ganesh); the item factories are now plain Factory Method creators. Order State (Sakshi) and Template Method checkout (Thejashvi) move into Milestone 1. Added the OrderState shared contract.
+- Rebalanced patterns to three per member. Singleton moves from the menu factories to the Kitchen (Ganesh); the item factories are now plain Factory Method creators. Added the OrderState shared contract.
 
 - Project skeleton: Spring Boot 4.1 backend (Java 21) and React 19 + Vite 8 frontend, with a Vite proxy for `/api`.
 - Menu subsystem: Composite menu tree (`MenuComponent`, `MenuCategory`, `MenuItem`), Factory Method with one factory per item type, `MenuSeeder`, `GET /api/menu` and `GET /api/menu/items/{id}`.

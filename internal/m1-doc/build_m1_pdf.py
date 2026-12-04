@@ -320,8 +320,7 @@ def build(path):
         "puts every new feature behind it. Two links "
         "cross packages: `BaseOrderItem` wraps a `MenuItem` from the menu, and kitchen commands and "
         "checkout both act on an `Order`. Dashed boxes are the Milestone 2 patterns (State, Singleton, "
-        "Template Method), shown now so the full design is visible. A database ER diagram follows in "
-        "Milestone 2, when storage moves off the in-memory repositories."))
+        "Template Method)."))
 
     # 4. Patterns
     story.append(PageBreak())

@@ -101,12 +101,15 @@ class Canvas:
 
 def _header(c):
     c.text(24, 30, "RestaurantFacade fronts four pattern-based packages", size=15, bold=True)
-    c.rect(24, 44, 340, 84, stroke=ACCENT, fill=ACCENT_FILL, sw=1.8)
+    c.rect(24, 44, 340, 132, stroke=ACCENT, fill=ACCENT_FILL, sw=1.8)
     c.line(24, 72, 364, 72, color=ACCENT, sw=0.9)
     c.text(194, 63, "RestaurantFacade  \u00abFacade\u00bb", size=13, bold=True, anchor="middle")
-    c.text(36, 88, "- menuRepository: MenuRepository")
-    c.text(36, 104, "+ getMenu(), findMenuItem(itemId)")
-    c.text(36, 120, "+ placeOrder(), sendToKitchen(), checkout()")
+    c.text(36, 88, "- menuRepository, orderRepository")
+    c.text(36, 104, "- kitchen, kitchenDisplay, waiterNotifier")
+    c.text(36, 120, "- pricingStrategies, paymentProcessor")
+    c.text(36, 136, "+ getMenu(), findMenuItem(), placeOrder(), findOrder()")
+    c.text(36, 152, "+ sendToKitchen(), cancelOrder(), undoLastCommand()")
+    c.text(36, 168, "+ getPricingStrategies(), checkout()")
     # notation key
     c.rect(388, 44, 316, 132, stroke=GRID, fill=WHITE, sw=0.9)
     c.line(388, 72, 704, 72, color=GRID, sw=0.9)
@@ -239,7 +242,7 @@ def _payment(c):
     c.cls(40, P + 264, 240, 84, "Concrete strategies",
           ["RegularPricing", "HappyHourPricing", "StudentDiscountPricing"])
     c.cls(448, P + 156, 240, 52, "PaymentProcessor \u00abinterface\u00bb",
-          ["+ pay(orderId, amount)"])
+          ["+ pay(orderId, amount): PaymentResult"])
     c.cls(448, P + 248, 240, 68, "PosTerminalAdapter",
           ["- terminal: LegacyPosTerminal", "+ pay(): converts cents and status"])
     c.cls(448, P + 356, 240, 68, "LegacyPosTerminal",
@@ -253,7 +256,7 @@ def _payment(c):
     c.path([(160, P + 236), (160, P + 264)], dash=DASH)
     c.tri_up(568, P + 208)
     c.path([(568, P + 220), (568, P + 248)], dash=DASH)
-    c.dia_v(568, P + 316, 1, True)
+    c.dia_v(568, P + 316, 1, False)
     c.path([(568, P + 328), (568, P + 356)], arrow=True)
     c.text(578, P + 344, "adapts", color=QUIET)
 
@@ -272,7 +275,7 @@ def uml_part_a(width_pt):
     y1 = O + O_H + 8
     c = Canvas(0, y1)
     _header(c)
-    c.path([(194, 128), (194, 188), (728, 188), (728, y1)])
+    c.path([(194, 176), (194, 188), (728, 188), (728, y1)])
     c.path([(728, M + 16), (704, M + 16)], arrow=True)
     c.path([(728, O + 16), (704, O + 16)], arrow=True)
     _menu(c)

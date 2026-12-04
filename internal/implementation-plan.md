@@ -59,7 +59,7 @@ Submission: one zip named `Group4_Milestone1.zip`, uploaded by Sujay. It contain
 - [ ] Facade: `checkout(orderId, strategyName)` returning the amount due and a `PaymentResult`
 - [ ] Optional for Milestone 1: checkout endpoints from `contracts/api-contract.md`
 - [x] `PaymentPatternDemo` (`@Order(40)`)
-- [ ] Doc: Strategy and Adapter snippets
+- [x] Doc: Strategy and Adapter snippets
 - [ ] Fresh-machine check: unzip the final zip and follow the README exactly
 
 ## Milestone 2 (about 80%)
