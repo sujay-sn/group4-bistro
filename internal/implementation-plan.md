@@ -47,7 +47,7 @@ Submission: one zip named `Group4_Milestone1.zip`, uploaded by Sujay. It contain
 - [x] `Kitchen` acting as the invoker: a queue of `OrderCommand`s and a history stack for undo (it becomes a Singleton in Milestone 2, so keep it easy to convert: one place creates it)
 - [x] `SendToKitchenCommand`, `CancelOrderCommand` implementing `OrderCommand`
 - [x] Observer subject logic in `Kitchen` (attach, detach, notify) and `KitchenDisplay`, `WaiterNotifier` implementing `OrderObserver`
-- [ ] Facade: `sendToKitchen(orderId)`, `cancelOrder(orderId)`, `undoLastCommand()`
+- [x] Facade: `sendToKitchen(orderId)`, `cancelOrder(orderId)`, `undoLastCommand()` (send by id merged in PR #2)
 - [x] Optional for Milestone 1: kitchen endpoints from `contracts/api-contract.md`
 - [x] `KitchenPatternDemo` (`@Order(30)`). Until Sakshi's builder lands, build test orders with the `Order` constructor directly.
 - [ ] Doc: problem statement and functionality review, Command and Observer snippets
@@ -64,33 +64,79 @@ Submission: one zip named `Group4_Milestone1.zip`, uploaded by Sujay. It contain
 
 ## Milestone 2 (about 80%)
 
-Each member adds their third pattern, plus the bulk of the full-stack work.
+> **Status: draft for team review.** The Milestone 2 requirements aren't posted yet; when they are, add them to `reference/project-requirements.md` and adjust this plan. Items under "Open decisions" need a team answer before the related work starts.
 
-### Sujay: Facade
+Each member adds their third pattern, plus the bulk of the full-stack work: database, React pages, login, and live kitchen updates.
 
-- [ ] Complete `RestaurantFacade`: send to kitchen and checkout by order id, and every Milestone 2 feature behind it, so controllers and the React app only ever talk to it
-- [ ] Database setup: H2, Spring Data JPA, entity classes and mappers (no JPA annotations on pattern classes)
+### How we work in Milestone 2
 
-### Sakshi: State
+- `dev` is the default branch. Branch from `dev` (`feature/<area>-<short-name>`), open a PR into `dev`, and get one teammate's review before merging.
+- `main` only changes when Milestone 2 is ready to submit (`dev` merges into `main`).
+- Every PR keeps `mvnw test` green and adds a line to `docs/CHANGELOG.md` if a class, interface, or endpoint changes shape. That changelog becomes the "what changed since Milestone 1" section.
+- Shared contracts first: add new endpoints to `internal/contracts/api-contract.md` and new interfaces to `internal/contracts/interfaces.md` in the same PR (or before) so others can build against them.
 
-- [ ] `PlacedState`, `PreparingState`, `ReadyState`, `ServedState`, `PaidState`, `CancelledState` implementing `OrderState` (contract already in place). `Order` holds its current state and delegates `advance()` and `cancel()` to it. An invalid move (cancel after served, advance after paid) throws `IllegalStateException`
-- [ ] `POST /api/orders/{orderId}/advance`; `CancelOrderCommand` now calls `order.cancel()`
-- [ ] Order persistence, waiter POS page
+### Carried over from Milestone 1 (finish these first)
 
-### Ganesh: Singleton
+- [ ] **Thejashvi:** `checkout(orderId, pricingStrategyKey)` on the facade, using `findOrder`, plus `POST /api/checkout`
+- [ ] **Thejashvi:** unit tests for the three pricing strategies and the POS adapter (approved, declined over the limit, cents conversion)
+- [ ] **Ganesh:** tidy `Kitchen.java` (duplicated Javadoc line, indentation) and the PR #2 nits (Javadoc indentation, facade import order, `assertFalse`, final newline)
+- [ ] **Sujay:** docs for the new send endpoint: `code/README.md` API table, root README status, `docs/architecture.md`
+- [ ] **Team:** fix the startup demo orders showing up in the live kitchen queue (see "Open decisions")
 
-- [ ] `Kitchen` becomes a Singleton: private constructor, `getInstance()`, every caller goes through it
-- [ ] Server-Sent Events live updates (one more observer), kitchen display page
+### Sujay: Facade + database
 
-### Thejashvi: Template Method
+- [ ] Complete `RestaurantFacade` as the Facade pattern: every controller and the React app go through it, and it owns the cross-subsystem flows (placing an order, moving it through its states, sending it to the kitchen, checking out). Feature owners add their methods; Sujay reviews every facade change to keep it coherent
+- [ ] Database: H2 with Spring Data JPA. Separate entity classes (`MenuItemEntity`, `MenuCategoryEntity`, `OrderEntity`, `OrderLineEntity` storing add-on codes) and mappers that rebuild the Composite menu and the decorated order items. No JPA annotations on pattern classes
+- [ ] `JpaMenuRepository` and `JpaOrderRepository` implementing the existing `MenuRepository` and `OrderRepository` interfaces, so nothing above `persistence/` changes. Seed the menu only when the database is empty
+- [ ] ER diagram for the Milestone 2 document
+- [ ] Keep the UML in sync as patterns land: switch the dashed Milestone 2 boxes to solid, add new classes
+- [ ] Milestone 2 document build (adapt `internal/m1-doc/`), README updates, submission zip
 
-- [ ] `domain/checkout`: abstract `CheckoutProcess` with a `public final` `checkout(order, pricingStrategy)` that always runs the same steps (subtotal, apply the pricing strategy, add the order-type charge, pay through the `PaymentProcessor`, build a receipt). `DineInCheckout` and `TakeoutCheckout` override only the steps that differ, e.g. a service charge for dine-in and a packaging fee for takeout
-- [ ] `POST /api/checkout` takes an `orderType`
-- [ ] Login with Spring Security, `AuthorizedCommand` decorator for role permissions, login and checkout pages
+### Sakshi: State + waiter POS
+
+- [ ] `PlacedState`, `PreparingState`, `ReadyState`, `ServedState`, `PaidState`, `CancelledState` implementing `OrderState` (contract already in place). `Order` holds its current state and delegates `advance()` and `cancel()` to it; an invalid move throws `IllegalStateException`
+- [ ] `POST /api/orders/{orderId}/advance` (409 for an invalid move) and `status` in every order response, as already described in `api-contract.md`
+- [ ] With Ganesh: `CancelOrderCommand` calls `order.cancel()`, so the state decides whether a cancel is allowed; new `OrderEvent` values for the lifecycle so the kitchen display reacts to status changes
+- [ ] With Sujay: order status stored by the order mapper and restored as the right state class
+- [ ] Waiter POS page: pick a table, add dishes with add-ons, see the running total, place the order, send it to the kitchen, advance its status
+- [ ] Tests for every valid and invalid transition
+
+### Ganesh: Singleton + live kitchen
+
+- [ ] `Kitchen` becomes a Singleton: private constructor, `getInstance()`, and the facade gets it from there
+- [ ] Server-Sent Events: a new `OrderObserver` that pushes each `OrderEvent` to connected browsers, plus `GET /api/kitchen/stream` (add it to `api-contract.md`). Spring code stays in `config/` or `api/`, not `domain/`
+- [ ] Kitchen display page: live queue that updates on its own over SSE, with cancel and undo buttons
+- [ ] Tests for the Singleton and the stream observer
+
+### Thejashvi: Template Method + login
+
+- [ ] `domain/checkout`: abstract `CheckoutProcess` with a `public final` `checkout(order, pricingStrategy)` that always runs the same steps (subtotal, apply the pricing strategy, add the order-type charge, pay through the `PaymentProcessor`, build a receipt). `DineInCheckout` and `TakeoutCheckout` override only the steps that differ
+- [ ] `POST /api/checkout` takes an `orderType`; a successful payment moves the order to Paid (needs Sakshi's State)
+- [ ] Login with Spring Security and staff roles; an `AuthorizedCommand` decorator around kitchen commands so only allowed roles can run them (coordinate with Ganesh). Propose the auth endpoints in `api-contract.md` first
+- [ ] Login and checkout pages
+- [ ] Tests for both checkout flows and for role checks
 
 ### Everyone
 
-- [ ] "What changed since Milestone 1" section, driven by `docs/CHANGELOG.md`
+- [ ] Update your `PatternDemo` for the new pattern
+- [ ] Your sections in the Milestone 2 document: your third pattern with a code snippet, and your part of "what changed since Milestone 1"
+- [ ] Keep owner names and team notes out of `code/` (it's what gets submitted)
+
+### Suggested order
+
+1. Carried-over items, then the four patterns in parallel. The database layer runs alongside, since it sits behind the existing repository interfaces.
+2. Integration: State with the kitchen (cancel, status events) and with checkout (Paid); the Singleton kitchen behind the facade.
+3. React pages on top of the finished endpoints, then login across the pages.
+4. Docs, UML, and the Milestone 2 document last, from `docs/CHANGELOG.md`.
+
+### Open decisions (need a team answer)
+
+- **Demo orders in the live API:** should the startup demo run against its own separate facade and repositories, or keep sharing the live ones?
+- **Singleton in tests:** a shared `Kitchen` carries state between tests. How should tests get a clean kitchen?
+- **Login:** which staff roles, which actions each role may take, and session login or token-based login?
+- **Database:** H2 kept as a file so data survives restarts, or in memory and reseeded on every start?
+- **React navigation:** keep the simple tabs, or add a router with real page URLs?
+- **Due date** for Milestone 2, so the order above can be given dates.
 
 ## Final submission
 

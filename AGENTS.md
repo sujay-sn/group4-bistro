@@ -47,7 +47,7 @@ Each person adds a class in `demo/` implementing `PatternDemo`, annotated `@Comp
 ## Git workflow
 
 - Branch per feature: `feature/<area>-<short-name>`, e.g. `feature/order-builder`.
-- Open a pull request into `main`; one teammate reviews before merging. Never push straight to `main`.
+- `dev` is the default branch: branch from `dev` and open a pull request into `dev`; one teammate reviews before merging. Never push straight to `dev` or `main`. `main` only changes when a milestone is ready to submit (`dev` merges into `main`).
 - Run `mvnw test` (and `npm run build` if you touched the frontend) before opening a PR.
 - Add a line to `docs/CHANGELOG.md` whenever a class, interface, or endpoint changes shape.
 
