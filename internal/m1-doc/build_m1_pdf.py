@@ -687,18 +687,17 @@ public String getLastAuthCode()
         ["Member", "Contribution"],
         ["Sujay Sanakka Nagarajappa",
          "Milestone 1: Composite and Factory Method (menu subsystem); `RestaurantFacade` foundation and "
-         "the menu REST API; shared interfaces for every subsystem. Milestone 2: Facade"],
+         "the menu REST API; shared interfaces for every subsystem."],
         ["Sakshi Deelip Sawant",
          "Milestone 1: Builder and Decorator (order subsystem with `OrderBuilder` and add-on decorators); "
-         "order REST API; order demo; Builder and Decorator sections. Milestone 2: State (order lifecycle)"],
+         "order REST API; order demo; Builder and Decorator sections."],
         ["Ganesh Kishor Shetty",
          "Milestone 1: Command and Observer (send, cancel, and undo commands; kitchen display and waiter "
          "notifier); kitchen demo; problem statement and functionality sections; Command and Observer "
-         "sections. Milestone 2: Singleton (`Kitchen`)"],
+         "sections."],
         ["Thejashvi Venugopal",
          "Milestone 1: Strategy and Adapter (regular, happy hour, and student pricing; legacy POS terminal "
-         "adapter); pricing and payment demo; Strategy and Adapter sections; testing the submission on a "
-         "fresh machine from the README. Milestone 2: Template Method (checkout flow)"],
+         "adapter); pricing and payment demo; Strategy and Adapter sections."],
     ], [1.75 * inch, CONTENT_W - 1.75 * inch], label_col=True)]))
 
     doc = Doc(path)
