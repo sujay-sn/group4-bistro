@@ -64,7 +64,7 @@ Submission: one zip named `Group4_Milestone1.zip`, uploaded by Sujay. It contain
 
 ## Milestone 2 (about 80%)
 
-> **Status: draft for team review.** The Milestone 2 requirements aren't posted yet; when they are, add them to `reference/project-requirements.md` and adjust this plan. Items under "Open decisions" need a team answer before the related work starts.
+> **Status: draft for team review.** The Milestone 2 requirements are in `reference/project-requirements.md`: a zip named `Group4_Milestone2.zip` with the Milestone 2 PDF and the updated `code/` folder. Items under "Open decisions" need a team answer before the related work starts.
 
 Each member adds their third pattern, plus the bulk of the full-stack work: database, React pages, login, and live kitchen updates.
 
