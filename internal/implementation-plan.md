@@ -89,7 +89,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 - [x] Database: H2 with Spring Data JPA. Separate entity classes (`MenuItemEntity`, `MenuCategoryEntity`, `OrderEntity`, `OrderLineEntity` storing add-on codes) and mappers that rebuild the Composite menu and the decorated order items. No JPA annotations on pattern classes
 - [x] `JpaMenuRepository` and `JpaOrderRepository` implementing the existing `MenuRepository` and `OrderRepository` interfaces, so nothing above `persistence/` changes. Seed the menu only when the database is empty
 - [ ] PostgreSQL on Supabase as a second profile, with the connection details read from environment variables (never committed). H2 stays the default so the submitted code runs with no setup
-- [ ] ER diagram for the Milestone 2 document
+- [x] ER diagram (`docs/architecture.md`, Database section); still to be added to the Milestone 2 document
 - [ ] Keep the UML in sync as patterns land: switch the dashed Milestone 2 boxes to solid, add new classes
 - [ ] Milestone 2 document build (adapt `internal/m1-doc/`), README updates, submission zip
 

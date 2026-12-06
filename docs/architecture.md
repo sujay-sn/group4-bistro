@@ -79,6 +79,58 @@ sequenceDiagram
 | `demo` | Startup console walkthrough of each pattern (`PatternDemo` per area) | Yes |
 | `config` (Milestone 2) | Security, Server-Sent Events | Yes |
 
+## Database
+
+Under the default `dev` profile the app uses H2 in memory: the tables are created on every start and the menu is seeded into them. The schema comes from the entity classes in `persistence/jpa`, which are kept separate from the pattern classes.
+
+```mermaid
+erDiagram
+    MENU_CATEGORY ||--o{ MENU_CATEGORY : "parent of"
+    MENU_CATEGORY ||--o{ MENU_ITEM : contains
+    ORDERS ||--|{ ORDER_LINE : has
+    MENU_ITEM ||--o{ ORDER_LINE : "ordered as"
+
+    MENU_CATEGORY {
+        string id PK
+        string name
+        string description
+        string parent_id FK "null for the root category"
+        int position "order among siblings"
+    }
+    MENU_ITEM {
+        string id PK
+        string category_id FK
+        int position "order among siblings"
+        string name
+        string description
+        double price
+        boolean vegetarian
+        string item_type "STARTER, MAIN_COURSE, DESSERT, BEVERAGE"
+    }
+    ORDERS {
+        string id PK "e.g. ORD-1001"
+        int table_number
+        string customer_name
+        string notes
+        timestamp placed_at
+    }
+    ORDER_LINE {
+        bigint id PK
+        string order_id FK
+        int line_number "order within the order"
+        string menu_item_id FK
+        string add_on_codes "e.g. EXTRA_CHEESE,MAKE_IT_COMBO"
+    }
+```
+
+How the tables map back to the patterns:
+
+- **Composite:** `menu_category.parent_id` and the `position` columns store the tree. A category's children can be categories and dishes mixed, so both tables share one position sequence per parent. `MenuEntityMapper` rebuilds the tree in that order.
+- **Factory Method:** `menu_item.item_type` picks the factory that recreates each dish when the menu is loaded.
+- **Decorator:** an order line keeps the dish id plus its add-on codes, innermost first. `OrderEntityMapper` wraps the dish in the same decorators again, so descriptions and prices come back identical.
+
+`order_line.order_id` is a real foreign key. The other references (`parent_id`, `category_id`, `menu_item_id`) are stored ids that the mappers resolve, without database constraints. Order lines store the dish id rather than a price, so an order's prices follow the current menu. Milestone 2 adds an order `status` column when the State pattern lands.
+
 ## Rules that keep the design readable
 
 - No Spring imports in `domain/`. If a pattern class needs something from Spring, the facade passes it in.
