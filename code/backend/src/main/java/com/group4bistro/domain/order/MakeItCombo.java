@@ -5,6 +5,7 @@ package com.group4bistro.domain.order;
  */
 public class MakeItCombo extends AddOnDecorator {
 
+    public static final String LABEL = "Combo";
     public static final double PRICE = 4.50;
 
     public MakeItCombo(OrderItem wrapped) {
@@ -13,7 +14,7 @@ public class MakeItCombo extends AddOnDecorator {
 
     @Override
     public String getDescription() {
-        return getWrapped().getDescription() + " + Combo";
+        return getWrapped().getDescription() + " + " + LABEL;
     }
 
     @Override

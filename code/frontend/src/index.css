@@ -63,3 +63,54 @@ nav { display: flex; gap: 6px; flex-wrap: wrap; }
   background: var(--badge-bg); color: var(--badge-text);
 }
 .coming-soon { padding: 40px 0; }
+/* Waiter POS */
+.app-main.wide { max-width: 1120px; }
+.pos-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; margin-top: 20px; align-items: start; }
+@media (max-width: 860px) { .pos-grid { grid-template-columns: 1fr; } }
+.pos-category { margin-bottom: 18px; }
+.pos-category h2 { font-size: 1rem; }
+.pos-dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 6px; }
+.dish-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+}
+.dish-btn:hover { border-color: var(--accent); }
+.pos-ticket {
+  position: sticky; top: 16px; padding: 16px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--surface);
+}
+.pos-ticket label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.pos-ticket input {
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+}
+.field-row { display: grid; grid-template-columns: 90px 1fr; gap: 10px; margin: 10px 0 14px; }
+.ticket-lines { list-style: none; margin: 0 0 12px; padding: 0; }
+.ticket-lines li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.ticket-line-top { display: flex; justify-content: space-between; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip {
+  border: 1px solid var(--border); background: transparent; color: var(--muted);
+  padding: 2px 10px; border-radius: 999px; font: inherit; font-size: 0.78rem; cursor: pointer;
+}
+.chip.on { background: var(--badge-bg); color: var(--badge-text); border-color: var(--badge-text); }
+.chip.remove { color: #c0392b; }
+.notes { margin-top: 4px; }
+.ticket-total { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; margin: 14px 0 10px; }
+.primary-btn {
+  width: 100%; padding: 10px; border: none; border-radius: 10px; cursor: pointer;
+  background: var(--accent); color: #fff; font: inherit; font-weight: 600;
+}
+.primary-btn:disabled, .nav-btn:disabled { opacity: 0.55; cursor: default; }
+.pos-orders { margin-top: 32px; }
+.pos-orders-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.order-card { padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.order-card-top, .order-card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.order-items { list-style: none; margin: 8px 0; padding: 0; color: var(--muted); font-size: 0.9rem; }
+.order-items li { display: flex; justify-content: space-between; gap: 10px; }
+.order-actions { display: flex; gap: 6px; }
+.status { padding: 1px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--border); color: var(--muted); }
+.status-preparing, .status-ready { color: var(--accent); border-color: var(--accent); }
+.status-served, .status-paid { background: var(--badge-bg); color: var(--badge-text); border-color: var(--badge-text); }
+.status-cancelled { color: #c0392b; border-color: #c0392b; }

@@ -1,5 +1,6 @@
 package com.group4bistro.api;
 
+import com.group4bistro.domain.order.AddOn;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.domain.order.OrderItem;
 import com.group4bistro.facade.OrderLine;
@@ -34,6 +35,14 @@ public class OrderMapper {
         return new OrderResponse(
                 order.getId(), order.getState().getName(), order.getTableNumber(), order.getCustomerName(), order.getNotes(),
                 items, roundCents(order.getSubtotal()));
+    }
+
+    public static List<AddOnResponse> toAddOnResponses(List<AddOn> addOns) {
+        List<AddOnResponse> responses = new ArrayList<>();
+        for (AddOn addOn : addOns) {
+            responses.add(new AddOnResponse(addOn.name(), addOn.getLabel(), roundCents(addOn.getPrice())));
+        }
+        return responses;
     }
 
     private static double roundCents(double amount) {

@@ -57,6 +57,8 @@ Response `201 Created`:
 }
 ```
 
+`GET /api/orders/add-ons` lists the add-ons for the waiter screen: `[ { "code": "EXTRA_CHEESE", "label": "Extra Cheese", "price": 1.5 }, { "code": "MAKE_IT_COMBO", "label": "Combo", "price": 4.5 }, { "code": "EXTRA_SPICY", "label": "Extra Spicy", "price": 0.75 } ]`.
+
 `GET /api/orders/{orderId}` returns the same shape, or 404. In Milestone 2 both responses also carry `"status": "PLACED"` and so on.
 
 Milestone 2 (State): `POST /api/orders/{orderId}/advance` moves the order to its next state (PLACED, PREPARING, READY, SERVED, PAID) and returns the same shape, now with `"status"`. PLACED to PREPARING means the kitchen accepted the order, so it needs the order to have been sent to the kitchen first. An invalid move returns 409 with an error message, e.g. `{ "error": "Cannot advance an order that is already PAID" }` or `{ "error": "Cannot accept order ORD-1004 before it has been sent to the kitchen" }`; an unknown id returns 404. Cancelling is allowed in PLACED, PREPARING and READY and refused once SERVED. `CANCELLED` is reached only through the kitchen cancel command (being wired to the order state with the kitchen).

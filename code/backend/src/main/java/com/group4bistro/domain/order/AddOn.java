@@ -20,6 +20,24 @@ public enum AddOn {
         };
     }
 
+    /** Display name, as it appears in an item's description, e.g. "Extra Cheese". */
+    public String getLabel() {
+        return switch (this) {
+            case EXTRA_CHEESE -> ExtraCheese.LABEL;
+            case MAKE_IT_COMBO -> MakeItCombo.LABEL;
+            case EXTRA_SPICY -> ExtraSpicy.LABEL;
+        };
+    }
+
+    /** What this add-on adds to an item's price. */
+    public double getPrice() {
+        return switch (this) {
+            case EXTRA_CHEESE -> ExtraCheese.PRICE;
+            case MAKE_IT_COMBO -> MakeItCombo.PRICE;
+            case EXTRA_SPICY -> ExtraSpicy.PRICE;
+        };
+    }
+
     /** Looks up an add-on by its API code; throws IllegalArgumentException for an unknown code. */
     public static AddOn fromCode(String code) {
         if (code != null) {

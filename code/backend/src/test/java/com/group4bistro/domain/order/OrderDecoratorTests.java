@@ -41,6 +41,15 @@ public class OrderDecoratorTests {
     }
 
     @Test
+    public void addOnLabelsAndPricesMatchTheirDecorators() {
+        for (AddOn addOn : AddOn.values()) {
+            OrderItem item = addOn.applyTo(new BaseOrderItem(burger));
+            assertEquals("Classic Cheeseburger + " + addOn.getLabel(), item.getDescription());
+            assertEquals(15.25 + addOn.getPrice(), item.getPrice(), 0.001);
+        }
+    }
+
+    @Test
     public void unknownAddOnCodeIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> AddOn.fromCode("GOLD_LEAF"));
     }
