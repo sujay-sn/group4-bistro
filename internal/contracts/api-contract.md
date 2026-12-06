@@ -61,10 +61,10 @@ Response `201 Created`:
 
 Milestone 2 (State): `POST /api/orders/{orderId}/advance` moves the order to its next state (PLACED, PREPARING, READY, SERVED, PAID) and returns the same shape. An invalid move returns 409 with `{ "error": "Cannot advance an order that is already PAID" }`. `CANCELLED` is reached only through the kitchen cancel command.
 
-## Kitchen (Ganesh), optional in Milestone 1
+## Kitchen (Ganesh)
 
-- `POST /api/kitchen/orders/{orderId}/send` queues a `SendToKitchenCommand` and runs it. Returns the queue.
-- `POST /api/kitchen/orders/{orderId}/cancel` runs a `CancelOrderCommand`. Returns the queue.
+- `POST /api/kitchen/orders/{orderId}/send` queues a `SendToKitchenCommand` and runs it. Returns the queue; 404 if no order with that id was placed, 409 if it is already in the kitchen.
+- `POST /api/kitchen/orders/{orderId}/cancel` runs a `CancelOrderCommand`. Returns the queue; 404 if the order isn't in the kitchen.
 - `POST /api/kitchen/undo` undoes the last command. Returns the queue.
 - `GET /api/kitchen/queue` returns `{ "orders": [ { "orderId": "ORD-1001", "tableNumber": 5, "items": ["..."] } ] }`.
 - Milestone 2: `GET /api/kitchen/stream` (Server-Sent Events) pushes each `OrderEvent` live.

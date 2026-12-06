@@ -53,7 +53,7 @@ The second half of the class diagram (kitchen, pricing, payment, checkout) is in
 
 | Milestone | Scope | Status |
 |---|---|---|
-| Milestone 1 (~40%) | Specification, design, 8 patterns, menu, order, kitchen, and pricing APIs | All 8 patterns merged; still open: send-to-kitchen and checkout by order id, pricing and payment tests |
+| Milestone 1 (~40%) | Specification, design, 8 patterns, menu, order, kitchen, and pricing APIs | All 8 patterns merged; still open: checkout by order id, pricing and payment tests |
 | Milestone 2 (~80%) | Remaining 4 patterns, database, React pages, login, live kitchen updates | Planned |
 | Final | Final code, slides, presentation | Planned |
 

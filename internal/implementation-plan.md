@@ -80,7 +80,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 - [ ] **Thejashvi:** `checkout(orderId, pricingStrategyKey)` on the facade, using `findOrder`, plus `POST /api/checkout`
 - [ ] **Thejashvi:** unit tests for the three pricing strategies and the POS adapter (approved, declined over the limit, cents conversion)
 - [ ] **Ganesh:** tidy `Kitchen.java` (duplicated Javadoc line, indentation) and the PR #2 nits (Javadoc indentation, facade import order, `assertFalse`, final newline)
-- [ ] **Sujay:** docs for the new send endpoint: `code/README.md` API table, root README status, `docs/architecture.md`
+- [x] **Sujay:** docs for the new send endpoint: `code/README.md` API table, root README status, `docs/architecture.md`
 - [x] **Team:** startup demo orders in the live kitchen queue: decided to keep them (see "Open decisions")
 
 ### Sujay: Facade + database
