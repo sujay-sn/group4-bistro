@@ -35,7 +35,7 @@ Don't implement a pattern in someone else's area without telling them, so every 
 - `domain/` is plain Java. **No Spring imports** in `domain/`, ever. This is where every design pattern lives, so the grader can read each pattern without framework noise.
 - Spring annotations belong in `api/`, `facade/`, `persistence/`, `demo/`, and `config/` only.
 - Controllers stay thin and call `RestaurantFacade`. They never reach into domain packages to do work.
-- Storage always sits behind an interface in `persistence/` (for example `MenuRepository`). Milestone 1 uses in-memory implementations; Milestone 2 adds database-backed ones.
+- Storage always sits behind an interface in `persistence/` (for example `MenuRepository`). The app uses the database versions in `persistence/jpa` (H2 in memory under the default `dev` profile); the in-memory versions remain for plain unit tests. Milestone 2 adds database-backed ones.
 - Don't put JPA annotations on pattern classes (Milestone 2). Use separate entity classes plus a mapper.
 - Each pattern class gets a short Javadoc naming the pattern and its role (for example "Decorator pattern: concrete decorator").
 - The shared interfaces listed in `internal/contracts/interfaces.md` are contracts between teammates: you may **add** methods, but don't rename or remove existing ones without a team heads-up. Keep owner names and team notes out of the code itself, since `code/` is what gets submitted.

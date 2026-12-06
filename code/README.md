@@ -17,7 +17,7 @@ A restaurant ordering system built to show object-oriented design patterns worki
 
 - Backend: Java 21, Spring Boot 4.1 (Spring Web MVC), Maven (wrapper included)
 - Frontend: React 19, Vite 8
-- Storage: in memory for Milestone 1; a database is planned for Milestone 2
+- Storage: H2 database running inside the app, through Spring Data JPA. It runs in memory, so every start begins with a fresh, reseeded menu, and nothing needs installing
 
 ## Prerequisites
 

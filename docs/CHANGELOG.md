@@ -2,6 +2,10 @@
 
 Running log of design and code changes. Milestone 2 asks for "what changed since Milestone 1", so add a line whenever a class, interface, or endpoint changes shape.
 
+## Milestone 2
+
+- Database: H2 in memory under a default `dev` profile, through Spring Data JPA. New `persistence/jpa` package with entities (`MenuCategoryEntity`, `MenuItemEntity`, `OrderEntity`, `OrderLineEntity`), mappers that rebuild the Composite menu and decorated order items, and `JpaMenuRepository` / `JpaOrderRepository` (marked `@Primary`) implementing the existing repository interfaces. The menu is seeded into the database on first use. Orders read back from the database are fresh objects, so changes to an order must be saved again.
+
 ## Milestone 1
 
 - Renamed the base package from `edu.neu.csye6300` to `com.group4bistro` and the entry point from `Driver` to `BistroApplication`; Maven coordinates are now `com.group4bistro:bistro-backend`. The demo switch is `bistro.demo.enabled`.

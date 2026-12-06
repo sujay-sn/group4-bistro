@@ -81,13 +81,14 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 - [ ] **Thejashvi:** unit tests for the three pricing strategies and the POS adapter (approved, declined over the limit, cents conversion)
 - [ ] **Ganesh:** tidy `Kitchen.java` (duplicated Javadoc line, indentation) and the PR #2 nits (Javadoc indentation, facade import order, `assertFalse`, final newline)
 - [ ] **Sujay:** docs for the new send endpoint: `code/README.md` API table, root README status, `docs/architecture.md`
-- [ ] **Team:** fix the startup demo orders showing up in the live kitchen queue (see "Open decisions")
+- [x] **Team:** startup demo orders in the live kitchen queue: decided to keep them (see "Open decisions")
 
 ### Sujay: Facade + database
 
 - [ ] Complete `RestaurantFacade` as the Facade pattern: every controller and the React app go through it, and it owns the cross-subsystem flows (placing an order, moving it through its states, sending it to the kitchen, checking out). Feature owners add their methods; Sujay reviews every facade change to keep it coherent
-- [ ] Database: H2 with Spring Data JPA. Separate entity classes (`MenuItemEntity`, `MenuCategoryEntity`, `OrderEntity`, `OrderLineEntity` storing add-on codes) and mappers that rebuild the Composite menu and the decorated order items. No JPA annotations on pattern classes
-- [ ] `JpaMenuRepository` and `JpaOrderRepository` implementing the existing `MenuRepository` and `OrderRepository` interfaces, so nothing above `persistence/` changes. Seed the menu only when the database is empty
+- [x] Database: H2 with Spring Data JPA. Separate entity classes (`MenuItemEntity`, `MenuCategoryEntity`, `OrderEntity`, `OrderLineEntity` storing add-on codes) and mappers that rebuild the Composite menu and the decorated order items. No JPA annotations on pattern classes
+- [x] `JpaMenuRepository` and `JpaOrderRepository` implementing the existing `MenuRepository` and `OrderRepository` interfaces, so nothing above `persistence/` changes. Seed the menu only when the database is empty
+- [ ] PostgreSQL on Supabase as a second profile, with the connection details read from environment variables (never committed). H2 stays the default so the submitted code runs with no setup
 - [ ] ER diagram for the Milestone 2 document
 - [ ] Keep the UML in sync as patterns land: switch the dashed Milestone 2 boxes to solid, add new classes
 - [ ] Milestone 2 document build (adapt `internal/m1-doc/`), README updates, submission zip
@@ -97,7 +98,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 - [ ] `PlacedState`, `PreparingState`, `ReadyState`, `ServedState`, `PaidState`, `CancelledState` implementing `OrderState` (contract already in place). `Order` holds its current state and delegates `advance()` and `cancel()` to it; an invalid move throws `IllegalStateException`
 - [ ] `POST /api/orders/{orderId}/advance` (409 for an invalid move) and `status` in every order response, as already described in `api-contract.md`
 - [ ] With Ganesh: `CancelOrderCommand` calls `order.cancel()`, so the state decides whether a cancel is allowed; new `OrderEvent` values for the lifecycle so the kitchen display reacts to status changes
-- [ ] With Sujay: order status stored by the order mapper and restored as the right state class
+- [ ] With Sujay: order status stored by the order mapper and restored as the right state class. Orders read from the database are fresh objects, so after `advance()` or `cancel()` the facade must save the order again
 - [ ] Waiter POS page: pick a table, add dishes with add-ons, see the running total, place the order, send it to the kitchen, advance its status
 - [ ] Tests for every valid and invalid transition
 
@@ -131,10 +132,10 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 
 ### Open decisions (need a team answer)
 
-- **Demo orders in the live API:** should the startup demo run against its own separate facade and repositories, or keep sharing the live ones?
 - **Singleton in tests:** a shared `Kitchen` carries state between tests. How should tests get a clean kitchen?
 - **Login:** which staff roles, which actions each role may take, and session login or token-based login?
-- **Database:** H2 kept as a file so data survives restarts, or in memory and reseeded on every start?
+- ~~**Database:**~~ Decided: H2 in memory for development (default `dev` profile); PostgreSQL on Supabase later as a second profile.
+- ~~**Demo orders in the live API:**~~ Decided: the startup demo keeps sharing the live facade, so its orders stay in the API.
 - **React navigation:** keep the simple tabs, or add a router with real page URLs?
 - **Due date** for Milestone 2, so the order above can be given dates.
 

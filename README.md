@@ -40,7 +40,7 @@ flowchart LR
     api --> facade["RestaurantFacade"]
     facade --> domain["domain: all design patterns, plain Java"]
     facade --> repo["Repositories"]
-    repo --> store[("In-memory now, H2 in Milestone 2")]
+    repo --> store[("H2 database via JPA (in memory for development)")]
 ```
 
 The patterns live in a plain-Java `domain` layer with no Spring code, so each one can be read and tested on its own. More detail in [`docs/architecture.md`](docs/architecture.md).

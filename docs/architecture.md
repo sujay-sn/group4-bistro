@@ -24,7 +24,7 @@ flowchart TB
         persistence["persistence: repository interfaces"]
     end
 
-    store[("In-memory (Milestone 1), H2 via JPA (Milestone 2)")]
+    store[("H2 via Spring Data JPA (dev profile, in memory)")]
 
     menu_page -- "REST /api" --> api
     other_pages -.->|"REST + Server-Sent Events (M2)"| api
@@ -75,7 +75,7 @@ sequenceDiagram
 | `api` | Controllers: translate HTTP to facade calls and back; response objects and mappers | Yes |
 | `facade` | `RestaurantFacade`, the single entry point into the system | Yes (`@Service`) |
 | `domain/*` | Every design pattern, in plain Java | **No** |
-| `persistence` | Repository interfaces and their in-memory (later JPA) implementations | Yes |
+| `persistence` | Repository interfaces, in-memory versions for unit tests, and `persistence/jpa` (entities, mappers, database repositories) | Yes |
 | `demo` | Startup console walkthrough of each pattern (`PatternDemo` per area) | Yes |
 | `config` (Milestone 2) | Security, Server-Sent Events | Yes |
 
@@ -83,7 +83,8 @@ sequenceDiagram
 
 - No Spring imports in `domain/`. If a pattern class needs something from Spring, the facade passes it in.
 - Controllers never reach into `domain/` directly; they call the facade.
-- Storage always sits behind an interface, so switching from in-memory to the database touches only `persistence/`.
+- Storage always sits behind an interface, so switching from in-memory storage to the database touched only `persistence/`, and moving to another database later only changes configuration.
+- The database runs under the `dev` profile (H2 in memory, reseeded on every start), which is the default, so the app runs with no setup.
 - Pattern classes never carry JPA annotations. Milestone 2 adds separate entity classes plus mappers.
 
 The full class-level design is in [`uml/`](uml/): the [class diagram PDF](uml/class-diagram.pdf), plus PNGs of each half. Dashed boxes there are Milestone 2 patterns.
