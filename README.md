@@ -40,7 +40,7 @@ flowchart LR
     api --> facade["RestaurantFacade"]
     facade --> domain["domain: all design patterns, plain Java"]
     facade --> repo["Repositories"]
-    repo --> store[("In-memory now, H2 in Milestone 2")]
+    repo --> store[("H2 database via JPA (in memory for development)")]
 ```
 
 The patterns live in a plain-Java `domain` layer with no Spring code, so each one can be read and tested on its own. More detail in [`docs/architecture.md`](docs/architecture.md).
@@ -53,7 +53,7 @@ The second half of the class diagram (kitchen, pricing, payment, checkout) is in
 
 | Milestone | Scope | Status |
 |---|---|---|
-| Milestone 1 (~40%) | Specification, design, 8 patterns, menu, order, kitchen, and pricing APIs | All 8 patterns merged; still open: send-to-kitchen and checkout by order id, pricing and payment tests |
+| Milestone 1 (~40%) | Specification, design, 8 patterns, menu, order, kitchen, and pricing APIs | All 8 patterns merged; still open: checkout by order id, pricing and payment tests |
 | Milestone 2 (~80%) | Remaining 4 patterns, database, React pages, login, live kitchen updates | Planned |
 | Final | Final code, slides, presentation | Planned |
 
