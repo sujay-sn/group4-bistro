@@ -1,5 +1,6 @@
 package com.group4bistro.api;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,6 +31,22 @@ public class KitchenController {
     @GetMapping("/queue")
     public KitchenQueueResponse getQueue() {
         return KitchenMapper.toResponse(facade.getKitchenQueue());
+    }
+
+        /**
+     * POST /api/kitchen/orders/{orderId}/send sends a placed order to the kitchen.
+     * Returns 404 for an unknown order and 409 if it is already in the kitchen.
+     */
+    @PostMapping("/orders/{orderId}/send")
+    public ResponseEntity<KitchenQueueResponse> send(@PathVariable("orderId") String orderId) {
+        try {
+            if (!facade.sendToKitchen(orderId)) {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (IllegalStateException alreadyInKitchen) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+        return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue()));
     }
 
     /** POST /api/kitchen/orders/{orderId}/cancel cancels an order in the kitchen, or returns 404. */
