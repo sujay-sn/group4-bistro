@@ -8,7 +8,7 @@ CSYE 6300 (Software Design Patterns) final project. A restaurant ordering system
 
 - Repo root is the `Final Project` folder. Code lives in `code/` (backend in `code/backend`, frontend in `code/frontend`).
 - `internal/` holds planning docs and contracts: `internal/implementation-plan.md`, `internal/contracts/`.
-- `milestones/` holds what we submit; `internal/m1-doc/` rebuilds the Milestone 1 PDF.
+- `milestones/` holds what we submit; `internal/m1-doc/` rebuilds the Milestone 1 PDF and `internal/m2-doc/` the Milestone 2 PDF.
 
 ## Pattern ownership (three patterns each: two in Milestone 1, one in Milestone 2)
 
@@ -57,3 +57,4 @@ Each person adds a class in `demo/` implementing `PatternDemo`, annotated `@Comp
 - Frontend: `cd code/frontend`, `npm install`, `npm run dev`, open http://localhost:5173.
 - Tests: `mvnw.cmd test` in `code/backend`.
 - Milestone 1 PDF: `python internal/m1-doc/build_m1_pdf.py` (needs `pip install reportlab`), writes to `milestones/m1/`.
+- Milestone 2 PDF: `python internal/m2-doc/build_m2_pdf.py`, writes to `milestones/m2/`. Amber boxes in it mark sections still to be filled in.

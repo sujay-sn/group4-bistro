@@ -91,7 +91,8 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 - [ ] PostgreSQL on Supabase as a second profile, with the connection details read from environment variables (never committed). H2 stays the default so the submitted code runs with no setup
 - [x] ER diagram (`docs/architecture.md`, Database section); still to be added to the Milestone 2 document
 - [ ] Keep the UML in sync as patterns land: switch the dashed Milestone 2 boxes to solid, add new classes
-- [ ] Milestone 2 document build (adapt `internal/m1-doc/`), README updates, submission zip
+- [x] Milestone 2 document build set up in `internal/m2-doc/` (a copy of the Milestone 1 document, extended with the new sections and the ER diagram)
+- [ ] Fill in the Facade section once checkout by id, order states, and the shared kitchen are behind it; final README pass; submission zip
 
 ### Sakshi: State + waiter POS
 
@@ -120,7 +121,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 ### Everyone
 
 - [ ] Update your `PatternDemo` for the new pattern
-- [ ] Your sections in the Milestone 2 document: your third pattern with a code snippet, and your part of "what changed since Milestone 1"
+- [ ] Your sections in the Milestone 2 document: your third pattern with a code snippet, your Milestone 2 functionalities, your changes since Milestone 1, and your contributions cell. In `internal/m2-doc/build_m2_pdf.py`, replace the `pending_note=...` for your pattern with your snippet, and replace the "To be added" text with yours; then run `python internal/m2-doc/build_m2_pdf.py` (writes `milestones/m2/Group4_Milestone2_Document.pdf`)
 - [ ] Keep owner names and team notes out of `code/` (it's what gets submitted)
 
 ### Suggested order
