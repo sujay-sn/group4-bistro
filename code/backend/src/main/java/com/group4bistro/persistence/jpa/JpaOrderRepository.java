@@ -37,7 +37,8 @@ public class JpaOrderRepository implements OrderRepository {
     public Order save(Order order) {
         OrderEntity row = rows.findById(order.getId())
                 .orElseGet(() -> new OrderEntity(order.getId(), Instant.now()));
-        row.update(order.getTableNumber(), order.getCustomerName(), order.getNotes(), mapper.toLines(order));
+        row.update(order.getTableNumber(), order.getCustomerName(), order.getNotes(),
+                order.getState().getName(), mapper.toLines(order));
         rows.save(row);
         return order;
     }

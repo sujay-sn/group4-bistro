@@ -32,7 +32,7 @@ public class OrderMapper {
             items.add(new OrderLineResponse(item.getDescription(), roundCents(item.getPrice())));
         }
         return new OrderResponse(
-                order.getId(), order.getTableNumber(), order.getCustomerName(), order.getNotes(),
+                order.getId(), order.getState().getName(), order.getTableNumber(), order.getCustomerName(), order.getNotes(),
                 items, roundCents(order.getSubtotal()));
     }
 

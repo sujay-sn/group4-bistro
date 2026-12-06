@@ -21,6 +21,7 @@ import com.group4bistro.domain.order.BaseOrderItem;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.domain.order.OrderBuilder;
 import com.group4bistro.domain.order.OrderItem;
+import com.group4bistro.domain.order.PlacedState;
 import com.group4bistro.domain.payment.LegacyPosTerminal;
 import com.group4bistro.domain.payment.PaymentProcessor;
 import com.group4bistro.domain.payment.PaymentResult;
@@ -97,6 +98,30 @@ public class RestaurantFacade {
     /** Finds a placed order by its id, e.g. "ORD-1001". */
     public Optional<Order> findOrder(String orderId) {
         return orderRepository.findById(orderId);
+    }
+
+    /**
+     * Moves an order to its next status (State pattern). A placed order only
+     * moves on to PREPARING once it is in the kitchen, because that step means
+     * the kitchen accepted it. The order is saved again afterwards, since the
+     * repository hands out a fresh copy on every read.
+     *
+     * @return empty if no order has that id
+     * @throws IllegalStateException if the current state does not allow the move
+     */
+    public Optional<Order> advanceOrder(String orderId) {
+        Optional<Order> found = findOrder(orderId);
+        if (found.isEmpty()) {
+            return found;
+        }
+        Order order = found.get();
+        if (order.getState() instanceof PlacedState && !kitchen.hasTicket(orderId)) {
+            throw new IllegalStateException(
+                    "Cannot accept order " + orderId + " before it has been sent to the kitchen");
+        }
+        order.advance();
+        orderRepository.save(order);
+        return found;
     }
 
     private OrderItem toOrderItem(OrderLine line) {

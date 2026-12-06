@@ -6,6 +6,7 @@ import com.group4bistro.domain.order.AddOnDecorator;
 import com.group4bistro.domain.order.BaseOrderItem;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.domain.order.OrderItem;
+import com.group4bistro.domain.order.OrderStates;
 import com.group4bistro.persistence.MenuRepository;
 
 import java.util.ArrayDeque;
@@ -21,7 +22,8 @@ import java.util.Map;
  * Saving unwraps each decorated order item down to its BaseOrderItem and
  * records the menu item id plus the add-on codes, innermost first. Loading
  * looks the dish up in the menu and wraps it in the same decorators again,
- * in the same order, so descriptions and prices come out identical.
+ * in the same order, so descriptions and prices come out identical. The
+ * stored status is turned back into the matching state object.
  */
 public class OrderEntityMapper {
 
@@ -71,7 +73,7 @@ public class OrderEntityMapper {
         return new OrderLineEntity(base.getMenuItem().getId(), String.join(",", codes));
     }
 
-    /** Rebuilds the order, re-applying each line's add-on decorators in their original order. */
+    /** Rebuilds the order, re-applying each line's add-on decorators in their original order and its saved state. */
     public Order toDomain(OrderEntity row, MenuRepository menu) {
         List<OrderItem> items = new ArrayList<>();
         for (OrderLineEntity line : row.getLines()) {
@@ -86,6 +88,8 @@ public class OrderEntityMapper {
             }
             items.add(item);
         }
-        return new Order(row.getId(), row.getTableNumber(), row.getCustomerName(), items, row.getNotes());
+        Order order = new Order(row.getId(), row.getTableNumber(), row.getCustomerName(), items, row.getNotes());
+        order.restoreState(OrderStates.fromName(row.getStatus()));
+        return order;
     }
 }
