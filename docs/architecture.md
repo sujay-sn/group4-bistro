@@ -38,7 +38,7 @@ During development the Vite dev server proxies `/api` to `localhost:8080`, so th
 
 ## How a request flows
 
-Placing an order and sending it to the kitchen, the main Milestone 1 flow. The send endpoint is still being wired up, so for now the startup demo calls `sendToKitchen(order)` on the facade directly:
+Placing an order and sending it to the kitchen, the main Milestone 1 flow:
 
 ```mermaid
 sequenceDiagram
@@ -58,8 +58,10 @@ sequenceDiagram
     F-->>C: Order
     C-->>UI: 201 Created {orderId, items, subtotal}
 
-    UI->>C: POST /api/kitchen/orders/{orderId}/send (planned)
-    C->>F: sendToKitchen(orderId) (planned: findOrder, then sendToKitchen(order))
+    UI->>C: POST /api/kitchen/orders/{orderId}/send
+    C->>F: sendToKitchen(orderId)
+    F->>R: findOrder(orderId)
+    R-->>F: Order
     F->>D: Kitchen.execute(SendToKitchenCommand)
     D->>D: command.execute(), kitchen.notifyObservers(...)
     Note over D: KitchenDisplay and WaiterNotifier get update(order, SENT_TO_KITCHEN)

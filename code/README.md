@@ -66,6 +66,7 @@ mvnw.cmd test                 # Windows
 | POST | `/api/orders` | Place an order for a table, with add-ons (`EXTRA_CHEESE`, `MAKE_IT_COMBO`, `EXTRA_SPICY`); 201 with the order, 400 for bad input |
 | GET | `/api/orders/{orderId}` | One order, e.g. `/api/orders/ORD-1001`; 404 if not found |
 | GET | `/api/kitchen/queue` | Orders currently in the kitchen |
+| POST | `/api/kitchen/orders/{orderId}/send` | Send a placed order to the kitchen; 404 if the order doesn't exist, 409 if it's already in the kitchen |
 | POST | `/api/kitchen/orders/{orderId}/cancel` | Cancel an order in the kitchen; 404 if it isn't there |
 | POST | `/api/kitchen/undo` | Undo the most recent kitchen command |
 | GET | `/api/pricing/strategies` | Available pricing strategies: regular, happy hour, student |

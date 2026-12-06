@@ -19,6 +19,7 @@ Running log of design and code changes. Milestone 2 asks for "what changed since
 - Kitchen subsystem: Command with `Kitchen` as both invoker (pending queue, history stack for undo) and receiver (ticket list), plus `SendToKitchenCommand` and `CancelOrderCommand`.
 - Kitchen Observer: `Kitchen` as the subject, with `KitchenDisplay` and `WaiterNotifier` as observers. `OrderEvent` gains `SEND_UNDONE` and `CANCEL_UNDONE`.
 - `RestaurantFacade` gains `sendToKitchen(Order)`, `cancelOrder(orderId)`, `undoLastCommand()` and `getKitchenQueue()`; `sendToKitchen(orderId)` follows once orders are stored.
+- `RestaurantFacade.sendToKitchen(orderId)` looks a placed order up and sends it; new endpoint `POST /api/kitchen/orders/{orderId}/send` (404 unknown order, 409 already in the kitchen).
 - Kitchen API: `KitchenController` with `GET /api/kitchen/queue`, `POST /api/kitchen/orders/{orderId}/cancel` and `POST /api/kitchen/undo`, mapped by `KitchenMapper` to `KitchenQueueResponse` and `KitchenTicketResponse`.
 - Startup console demo: `KitchenPatternDemo` at `@Order(30)`.
 - Pricing and payment (Thejashvi): Strategy with `RegularPricing`, `HappyHourPricing` (20% off) and `StudentDiscountPricing` (10% off); Adapter with `LegacyPosTerminal` (cents and status codes) behind `PosTerminalAdapter`. `RestaurantFacade` gains `getPricingStrategies()` and `checkout(Order, pricingStrategyKey)` returning a new `CheckoutResult`; `checkout(orderId, ...)` follows once orders are stored. New endpoint `GET /api/pricing/strategies`. `PaymentPatternDemo` at `@Order(40)`.
