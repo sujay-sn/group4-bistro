@@ -1,13 +1,23 @@
 package com.group4bistro.facade;
 
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.group4bistro.domain.auth.AuthorizedCommand;
+import com.group4bistro.domain.auth.CurrentStaff;
+import com.group4bistro.domain.auth.StaffRole;
+import com.group4bistro.domain.checkout.CheckoutProcess;
+import com.group4bistro.domain.checkout.DineInCheckout;
+import com.group4bistro.domain.checkout.Receipt;
+import com.group4bistro.domain.checkout.TakeoutCheckout;
 import com.group4bistro.domain.kitchen.CancelOrderCommand;
 import com.group4bistro.domain.kitchen.Kitchen;
 import com.group4bistro.domain.kitchen.KitchenDisplay;
@@ -24,7 +34,6 @@ import com.group4bistro.domain.order.OrderItem;
 import com.group4bistro.domain.order.PlacedState;
 import com.group4bistro.domain.payment.LegacyPosTerminal;
 import com.group4bistro.domain.payment.PaymentProcessor;
-import com.group4bistro.domain.payment.PaymentResult;
 import com.group4bistro.domain.payment.PosTerminalAdapter;
 import com.group4bistro.domain.pricing.HappyHourPricing;
 import com.group4bistro.domain.pricing.PricingStrategy;
@@ -37,10 +46,13 @@ import com.group4bistro.persistence.OrderRepository;
  * Facade pattern: the single entry point into the restaurant system.
  *
  * Controllers and the console demo call this class only; they never reach
- * into the menu, order, kitchen, pricing or payment packages directly.
+ * into the menu, order, kitchen, pricing, payment or checkout packages directly.
  */
 @Service
 public class RestaurantFacade {
+
+    private static final Set<StaffRole> SEND_ROLES = EnumSet.of(StaffRole.WAITER, StaffRole.MANAGER);
+    private static final Set<StaffRole> CANCEL_ROLES = EnumSet.of(StaffRole.CHEF, StaffRole.MANAGER);
 
     private final MenuRepository menuRepository;
     private final OrderRepository orderRepository;
@@ -49,10 +61,21 @@ public class RestaurantFacade {
     private final WaiterNotifier waiterNotifier;
     private final Map<String, PricingStrategy> pricingStrategies = new LinkedHashMap<>();
     private final PaymentProcessor paymentProcessor;
+    private final Map<String, CheckoutProcess> checkoutProcesses = new LinkedHashMap<>();
+    private final CurrentStaff currentStaff;
 
+    /** For tests and tools: every call runs with manager rights. */
     public RestaurantFacade(MenuRepository menuRepository, OrderRepository orderRepository) {
+        this(menuRepository, orderRepository, () -> Optional.of(StaffRole.MANAGER));
+    }
+
+    /** The application's constructor: kitchen commands are checked against the signed-in staff role. */
+    @Autowired
+    public RestaurantFacade(MenuRepository menuRepository, OrderRepository orderRepository,
+            CurrentStaff currentStaff) {
         this.menuRepository = menuRepository;
         this.orderRepository = orderRepository;
+        this.currentStaff = currentStaff;
         this.kitchen = new Kitchen();
         this.kitchenDisplay = new KitchenDisplay(kitchen);
         this.waiterNotifier = new WaiterNotifier();
@@ -62,6 +85,8 @@ public class RestaurantFacade {
         pricingStrategies.put("HAPPY_HOUR", new HappyHourPricing());
         pricingStrategies.put("STUDENT", new StudentDiscountPricing());
         this.paymentProcessor = new PosTerminalAdapter(new LegacyPosTerminal());
+        checkoutProcesses.put("DINE_IN", new DineInCheckout(paymentProcessor));
+        checkoutProcesses.put("TAKEOUT", new TakeoutCheckout(paymentProcessor));
     }
 
     /** The whole menu as a Composite tree. */
@@ -162,31 +187,45 @@ public class RestaurantFacade {
     }
 
     /**
-     * Sends an order to the kitchen as a SendToKitchenCommand (Command).
+     * Sends an order to the kitchen as a SendToKitchenCommand (Command), wrapped
+     * in an AuthorizedCommand (Decorator) so only waiters and managers may do it.
      * Every attached observer hears about it (Observer).
      *
      * @throws IllegalStateException if the order is already in the kitchen
+     * @throws com.group4bistro.domain.auth.NotAuthorizedException if the acting role may not send orders
      */
     public void sendToKitchen(Order order) {
-        kitchen.execute(new SendToKitchenCommand(kitchen, order));
+        kitchen.execute(new AuthorizedCommand(new SendToKitchenCommand(kitchen, order), currentStaff, SEND_ROLES));
     }
 
     /**
-     * Cancels an order that is in the kitchen, as a CancelOrderCommand.
+     * Cancels an order that is in the kitchen, as a CancelOrderCommand wrapped
+     * in an AuthorizedCommand so only chefs and managers may do it.
      *
      * @return false if no order with that id is in the kitchen
+     * @throws com.group4bistro.domain.auth.NotAuthorizedException if the acting role may not cancel orders
      */
     public boolean cancelOrder(String orderId) {
         Optional<Order> order = kitchen.findTicket(orderId);
         if (order.isEmpty()) {
             return false;
         }
-        kitchen.execute(new CancelOrderCommand(kitchen, order.get()));
+        kitchen.execute(new AuthorizedCommand(new CancelOrderCommand(kitchen, order.get()), currentStaff, CANCEL_ROLES));
         return true;
     }
 
-    /** Undoes the most recent kitchen command and returns its description, if there was one. */
+    /**
+     * Undoes the most recent kitchen command and returns its description, if there
+     * was one. The role is checked before the kitchen takes the command off its
+     * history, so a refused undo leaves the history as it was.
+     *
+     * @throws com.group4bistro.domain.auth.NotAuthorizedException if the acting role may not undo that command
+     */
     public Optional<String> undoLastCommand() {
+        List<OrderCommand> history = kitchen.getHistory();
+        if (!history.isEmpty() && history.get(0) instanceof AuthorizedCommand guarded) {
+            guarded.requireAllowed();
+        }
         return kitchen.undoLast().map(OrderCommand::describe);
     }
 
@@ -215,25 +254,42 @@ public class RestaurantFacade {
         return Collections.unmodifiableMap(pricingStrategies);
     }
 
+    /** Every checkout process by order type key (DINE_IN, TAKEOUT), in display order. */
+    public Map<String, CheckoutProcess> getCheckoutProcesses() {
+        return Collections.unmodifiableMap(checkoutProcesses);
+    }
+
     /**
-     * Prices the order with the chosen strategy (Strategy) and charges the
-     * result through the POS terminal (Adapter).
+     * Checks out a served order. The order type picks the checkout process
+     * (Template Method), the key picks the pricing strategy (Strategy), and
+     * payment goes through the POS terminal (Adapter). An approved payment moves
+     * the order to PAID, and the order is saved again.
      *
-     * Takes the Order itself until the order repository is in place; then a
-     * checkout(orderId, pricingStrategyKey) overload looks the order up and calls this.
-     *
-     * @throws IllegalArgumentException if the strategy key is unknown
+     * @return empty if no order has that id
+     * @throws IllegalArgumentException for a missing order id, or an unknown order type or pricing strategy
+     * @throws IllegalStateException if the order has not been served yet or is already paid
      */
-    public CheckoutResult checkout(Order order, String pricingStrategyKey) {
-        PricingStrategy strategy = pricingStrategyKey == null
-                ? null
-                : pricingStrategies.get(pricingStrategyKey.toUpperCase());
-        if (strategy == null) {
-            throw new IllegalArgumentException("Unknown pricing strategy: " + pricingStrategyKey);
+    public Optional<Receipt> checkout(String orderId, String orderType, String pricingStrategyKey) {
+        if (orderId == null || orderId.isBlank()) {
+            throw new IllegalArgumentException("Order id is required");
         }
-        double subtotal = order.getSubtotal();
-        double amountDue = strategy.apply(subtotal);
-        PaymentResult payment = paymentProcessor.pay(order.getId(), amountDue);
-        return new CheckoutResult(order.getId(), subtotal, strategy.getName(), amountDue, payment);
+        CheckoutProcess process = lookUp(checkoutProcesses, orderType, "order type");
+        PricingStrategy strategy = lookUp(pricingStrategies, pricingStrategyKey, "pricing strategy");
+        Optional<Order> found = findOrder(orderId);
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        Order order = found.get();
+        Receipt receipt = process.checkout(order, strategy);
+        orderRepository.save(order);
+        return Optional.of(receipt);
+    }
+
+    private static <T> T lookUp(Map<String, T> options, String key, String what) {
+        T found = key == null ? null : options.get(key.trim().toUpperCase());
+        if (found == null) {
+            throw new IllegalArgumentException("Unknown " + what + ": " + key);
+        }
+        return found;
     }
 }

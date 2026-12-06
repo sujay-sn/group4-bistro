@@ -77,8 +77,8 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 
 ### Carried over from Milestone 1 (finish these first)
 
-- [ ] **Thejashvi:** `checkout(orderId, pricingStrategyKey)` on the facade, using `findOrder`, plus `POST /api/checkout`
-- [ ] **Thejashvi:** unit tests for the three pricing strategies and the POS adapter (approved, declined over the limit, cents conversion)
+- [x] **Thejashvi:** `checkout(orderId, pricingStrategyKey)` on the facade, using `findOrder`, plus `POST /api/checkout` (done as `checkout(orderId, orderType, pricingStrategyKey)` with the Template Method)
+- [x] **Thejashvi:** unit tests for the three pricing strategies and the POS adapter (approved, declined over the limit, cents conversion)
 - [ ] **Ganesh:** tidy `Kitchen.java` (duplicated Javadoc line, indentation) and the PR #2 nits (Javadoc indentation, facade import order, `assertFalse`, final newline)
 - [x] **Sujay:** docs for the new send endpoint: `code/README.md` API table, root README status, `docs/architecture.md`
 - [x] **Team:** startup demo orders in the live kitchen queue: decided to keep them (see "Open decisions")
@@ -112,11 +112,11 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 
 ### Thejashvi: Template Method + login
 
-- [ ] `domain/checkout`: abstract `CheckoutProcess` with a `public final` `checkout(order, pricingStrategy)` that always runs the same steps (subtotal, apply the pricing strategy, add the order-type charge, pay through the `PaymentProcessor`, build a receipt). `DineInCheckout` and `TakeoutCheckout` override only the steps that differ
-- [ ] `POST /api/checkout` takes an `orderType`; a successful payment moves the order to Paid (needs Sakshi's State)
-- [ ] Login with Spring Security and staff roles; an `AuthorizedCommand` decorator around kitchen commands so only allowed roles can run them (coordinate with Ganesh). Propose the auth endpoints in `api-contract.md` first
-- [ ] Login and checkout pages
-- [ ] Tests for both checkout flows and for role checks
+- [x] `domain/checkout`: abstract `CheckoutProcess` with a `public final` `checkout(order, pricingStrategy)` that always runs the same steps (subtotal, apply the pricing strategy, add the order-type charge, pay through the `PaymentProcessor`, build a receipt). `DineInCheckout` and `TakeoutCheckout` override only the steps that differ
+- [x] `POST /api/checkout` takes an `orderType`; a successful payment moves the order to Paid (needs Sakshi's State). Also `GET /api/checkout/order-types` for the checkout page
+- [x] Login with Spring Security and staff roles; an `AuthorizedCommand` decorator around kitchen commands so only allowed roles can run them (coordinate with Ganesh). Propose the auth endpoints in `api-contract.md` first
+- [x] Login and checkout pages
+- [x] Tests for both checkout flows (`CheckoutProcessTests`, `RestaurantFacadeCheckoutTests`) and for role checks (`AuthorizedCommandTests`, `RestaurantFacadeRoleTests`, `SecurityCurrentStaffTests`)
 
 ### Everyone
 
@@ -134,7 +134,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 ### Open decisions (need a team answer)
 
 - **Singleton in tests:** a shared `Kitchen` carries state between tests. How should tests get a clean kitchen?
-- **Login:** which staff roles, which actions each role may take, and session login or token-based login?
+- ~~**Login:**~~ Proposed by Thejashvi and built: roles `WAITER`, `CHEF`, `MANAGER`; session login (cookie) rather than tokens. See `contracts/api-contract.md`, "Sign-in". Team to confirm.
 - ~~**Database:**~~ Decided: H2 in memory for development (default `dev` profile); PostgreSQL on Supabase later as a second profile.
 - ~~**Demo orders in the live API:**~~ Decided: the startup demo keeps sharing the live facade, so its orders stay in the API.
 - **React navigation:** keep the simple tabs, or add a router with real page URLs?

@@ -1,6 +1,10 @@
 package com.group4bistro.demo;
 
-import com.group4bistro.domain.menu.MenuItem;
+import com.group4bistro.domain.auth.AuthorizedCommand;
+import com.group4bistro.domain.auth.NotAuthorizedException;
+import com.group4bistro.domain.auth.StaffRole;
+import com.group4bistro.domain.checkout.Receipt;
+import com.group4bistro.domain.kitchen.OrderCommand;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.domain.order.OrderItem;
 import com.group4bistro.domain.payment.LegacyPosTerminal;
@@ -8,19 +12,25 @@ import com.group4bistro.domain.payment.PaymentProcessor;
 import com.group4bistro.domain.payment.PaymentResult;
 import com.group4bistro.domain.payment.PosTerminalAdapter;
 import com.group4bistro.domain.pricing.PricingStrategy;
-import com.group4bistro.facade.CheckoutResult;
+import com.group4bistro.facade.OrderLine;
 import com.group4bistro.facade.RestaurantFacade;
 import org.springframework.stereotype.Component;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * Console demo for pricing and payment: Strategy and Adapter.
+ * Console demo for pricing, payment, checkout and sign-in roles: Strategy,
+ * Adapter, Template Method, and the AuthorizedCommand decorator.
  */
 @Component
 @org.springframework.core.annotation.Order(40)
 public class PaymentPatternDemo implements PatternDemo {
+
+    private static final List<OrderLine> SAMPLE_LINES = List.of(
+            new OrderLine("M203", List.of()), new OrderLine("B401", List.of()), new OrderLine("D301", List.of()));
 
     private final RestaurantFacade facade;
 
@@ -30,16 +40,15 @@ public class PaymentPatternDemo implements PatternDemo {
 
     @Override
     public String getTitle() {
-        return "Pricing and payment: Strategy + Adapter";
+        return "Pricing, payment, checkout and roles: Strategy + Adapter + Template Method + Decorator";
     }
 
     @Override
     public void run() {
-        Order order = new Order("ORD-DEMO", 7, "Priya",
-                List.of(asOrderItem("M203"), asOrderItem("B401"), asOrderItem("D301")), "");
-        double subtotal = order.getSubtotal();
+        Order dineIn = facade.placeOrder(7, "Priya", "", SAMPLE_LINES);
+        double subtotal = dineIn.getSubtotal();
         System.out.printf("Sample order %s for table %d: %s. Subtotal $%.2f.%n",
-                order.getId(), order.getTableNumber(), describeItems(order), subtotal);
+                dineIn.getId(), dineIn.getTableNumber(), describeItems(dineIn), subtotal);
 
         System.out.println();
         System.out.println("Strategy: the same subtotal priced by each strategy, swapped at runtime without changing the order.");
@@ -61,26 +70,60 @@ public class PaymentPatternDemo implements PatternDemo {
         printPayment(processor.pay("ORD-BIG", 750.00), "pay(\"ORD-BIG\", 750.00)");
 
         System.out.println();
-        CheckoutResult result = facade.checkout(order, "HAPPY_HOUR");
-        System.out.printf("Facade: checkout(order, \"HAPPY_HOUR\") priced $%.2f with %s to $%.2f, then paid through the adapter: %s (%s).%n",
-                result.subtotal(), result.pricingStrategy(), result.amountDue(),
-                result.payment().message(), result.payment().transactionId());
+        System.out.println("Template Method: checkout() is final and runs the same steps for every order type.");
+        System.out.println("Only the order-type charge differs. Both orders below are the same dishes at happy hour.");
+        Order takeout = facade.placeOrder(12, "Sam", "Takeout", SAMPLE_LINES);
+        serve(dineIn);
+        serve(takeout);
+        printReceipt(facade.checkout(dineIn.getId(), "DINE_IN", "HAPPY_HOUR").orElseThrow());
+        printReceipt(facade.checkout(takeout.getId(), "TAKEOUT", "HAPPY_HOUR").orElseThrow());
+
+        System.out.println("Template Method: the first step checks the order was served, so nothing is charged before then.");
+        Order notServed = facade.placeOrder(4, "Lee", "", List.of(new OrderLine("B402", List.of())));
+        try {
+            facade.checkout(notServed.getId(), "DINE_IN", "REGULAR");
+        } catch (IllegalStateException e) {
+            System.out.println("  " + e.getMessage() + ".");
+        }
+
+        System.out.println();
+        System.out.println("Decorator: AuthorizedCommand wraps a kitchen command and checks the signed-in role before it runs.");
+        for (StaffRole role : List.of(StaffRole.WAITER, StaffRole.CHEF)) {
+            OrderCommand guarded = new AuthorizedCommand(sampleCancel(), () -> Optional.of(role),
+                    EnumSet.of(StaffRole.CHEF, StaffRole.MANAGER));
+            try {
+                guarded.execute();
+            } catch (NotAuthorizedException e) {
+                System.out.printf("  %-7s refused: %s%n", role, e.getMessage());
+            }
+        }
     }
 
-    /** Wraps a menu dish as an order line. Stand-in until the order builder and decorators land. */
-    private OrderItem asOrderItem(String menuItemId) {
-        MenuItem dish = facade.findMenuItem(menuItemId).orElseThrow();
-        return new OrderItem() {
+    /** A stand-in kitchen command, so the demo shows the decorator without touching the live kitchen. */
+    private OrderCommand sampleCancel() {
+        return new OrderCommand() {
             @Override
-            public String getDescription() {
-                return dish.getName();
+            public void execute() {
+                System.out.printf("  %-7s ran:     %s%n", "CHEF", describe());
             }
 
             @Override
-            public double getPrice() {
-                return dish.getPrice();
+            public void undo() {
+            }
+
+            @Override
+            public String describe() {
+                return "Cancel order ORD-DEMO";
             }
         };
+    }
+
+    /** Sends an order to the kitchen and moves it on until it is served. */
+    private void serve(Order order) {
+        facade.sendToKitchen(order.getId());
+        while (!"SERVED".equals(facade.findOrder(order.getId()).orElseThrow().getState().getName())) {
+            facade.advanceOrder(order.getId());
+        }
     }
 
     private String describeItems(Order order) {
@@ -90,5 +133,13 @@ public class PaymentPatternDemo implements PatternDemo {
     private void printPayment(PaymentResult result, String call) {
         System.out.printf("  %-24s success=%-5s transactionId=%-9s message=%s%n",
                 call, result.success(), result.transactionId(), result.message());
+    }
+
+    private void printReceipt(Receipt receipt) {
+        System.out.printf("  %-8s %s  $%.2f, after %s $%.2f, + %s $%.2f = $%.2f  %s (%s), now %s%n",
+                receipt.orderType(), receipt.orderId(), receipt.subtotal(), receipt.pricingStrategy(),
+                receipt.afterPricing(), receipt.chargeDescription(), receipt.orderTypeCharge(),
+                receipt.amountDue(), receipt.payment().message(), receipt.payment().transactionId(),
+                receipt.status());
     }
 }

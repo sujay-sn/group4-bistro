@@ -698,9 +698,47 @@ public class RestaurantFacade {
         pending_note="To be added by Ganesh: description and a code snippet.")
     story += pattern(
         "Template Method: the checkout flow", "`CheckoutProcess`, `DineInCheckout`, `TakeoutCheckout` in `domain/checkout`",
-        "`CheckoutProcess` fixes the order of the checkout steps in one `final` method; dine-in and takeout "
-        "checkout override only the steps that differ.",
-        pending_note="To be added by Thejashvi: description and a code snippet.")
+        "`CheckoutProcess.checkout(...)` is the template method. It is `final`, so dine-in and takeout always "
+        "run the same steps in the same order: check that the order was served, take the subtotal, apply the "
+        "pricing strategy, add the order-type charge, pay, mark the order paid, and build the receipt. The "
+        "subclasses fill in only the three steps that differ: the order type's name, what its charge is for, "
+        "and how much it is (a 10% service charge for dine-in, a flat $1.00 packaging fee for takeout). The "
+        "template ties four patterns together: it applies a `PricingStrategy` (Strategy), pays through the "
+        "`PaymentProcessor` (Adapter), and moves the order from SERVED to PAID (State), all reached through "
+        "the facade's `checkout(orderId, orderType, pricingStrategyKey)`.",
+        """
+public abstract class CheckoutProcess {
+    private final PaymentProcessor paymentProcessor;
+
+    /** The template method: final, so every checkout runs the same steps in the same order. */
+    public final Receipt checkout(Order order, PricingStrategy pricing) {
+        requireServed(order);
+        double subtotal = roundToCents(order.getSubtotal());
+        double afterPricing = roundToCents(pricing.apply(subtotal));
+        double charge = roundToCents(orderTypeCharge(afterPricing));
+        double amountDue = roundToCents(afterPricing + charge);
+        PaymentResult payment = paymentProcessor.pay(order.getId(), amountDue);
+        if (payment.success()) {
+            order.advance();                        // SERVED to PAID
+        }
+        return new Receipt(order.getId(), getOrderTypeName(), subtotal, pricing.getName(),
+                afterPricing, getChargeDescription(), charge, amountDue, payment,
+                order.getState().getName());
+    }
+
+    public abstract String getOrderTypeName();
+    public abstract String getChargeDescription();
+    public abstract double orderTypeCharge(double amountAfterPricing);
+}
+
+public class TakeoutCheckout extends CheckoutProcess {
+    @Override
+    public double orderTypeCharge(double amountAfterPricing) {
+        return PACKAGING_FEE;                       // 1.00; DineInCheckout returns 10% instead
+    }
+    // getOrderTypeName() returns "Takeout", getChargeDescription() "Packaging fee"
+}
+""")
 
     # 5. Tech stack
     story.append(CondPageBreak(3.2 * inch))
@@ -709,10 +747,11 @@ public class RestaurantFacade {
         ["Layer", "Technology", "Notes"],
         ["Language", "Java 21", "Builds and runs on JDK 21 or newer"],
         ["Backend", "Spring Boot 4.1 (Spring Web MVC)", "REST API; design patterns kept in plain Java under `domain/`"],
+        ["Security", "Spring Security", "Session sign-in with staff roles (waiter, chef, manager)"],
         ["Build", "Maven, via the bundled Maven wrapper", "No local Maven install needed"],
         ["Frontend", "React 19, Vite 8", "Vite proxies `/api` to the backend during development"],
         ["Database", "H2 with Spring Data JPA", "In memory under the default `dev` profile; tables created and the menu seeded on every start"],
-        ["Testing", "JUnit 5 (Spring Boot test starter)", "Unit tests for the menu, orders, and kitchen; database round-trip tests on H2; a context-load test"],
+        ["Testing", "JUnit 5 (Spring Boot test starter)", "Unit tests for the menu, orders, kitchen, pricing, payment, checkout, and role checks; database round-trip tests on H2; a context-load test"],
         ["Collaboration", "Git and GitHub", "Feature branches, reviewed pull requests into `main`"],
     ], [1.15 * inch, 2.1 * inch, CONTENT_W - 3.25 * inch]))
     story.append(Spacer(1, 16))
@@ -752,10 +791,19 @@ public class RestaurantFacade {
          "`POST /api/orders`, then `GET /api/orders/{orderId}`; `mvnw test` (database tests)"],
         ["Send a placed order to the kitchen by its order id",
          "`POST /api/kitchen/orders/{orderId}/send` (404 for an unknown order, 409 if already in the kitchen)"],
+        ["Check out a served order as dine-in or takeout with a chosen pricing option; an approved payment marks "
+         "the order PAID, and an order that is not served yet is refused before anything is charged",
+         "React checkout page; `POST /api/checkout`, `GET /api/checkout/order-types`; startup console demo, "
+         "pricing and checkout section"],
+        ["Staff sign in as waiter, chef, or manager; the menu stays public and everything else needs a sign-in",
+         "React sign-in page; `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`"],
+        ["Kitchen commands are checked by role: waiters send orders, chefs cancel them, managers do both; a "
+         "refused command changes nothing",
+         "`POST /api/kitchen/orders/{orderId}/cancel` signed in as a waiter returns 403; startup console demo"],
     ], [CONTENT_W * 0.55, CONTENT_W * 0.45]))
     story.append(Spacer(1, 6))
     story += pending("To be added as features land: order states (Sakshi), the shared kitchen and live kitchen "
-                     "updates (Ganesh), checkout by order id and login (Thejashvi), and the React pages.")
+                     "updates (Ganesh), and the remaining React pages.")
     story.append(Spacer(1, 10))
 
     # Changes since Milestone 1 (new)
@@ -771,6 +819,14 @@ public class RestaurantFacade {
         ["New facade method `sendToKitchen(orderId)` and endpoint `POST /api/kitchen/orders/{orderId}/send`",
          "Orders placed through the API can now reach the kitchen by id"],
         ["ER diagram added (section 4)", "Documents the new database"],
+        ["`RestaurantFacade.checkout(Order, key)` replaced by `checkout(orderId, orderType, pricingStrategyKey)`; "
+         "`CheckoutResult` replaced by the `Receipt` record",
+         "Checkout now runs through the Template Method, takes an order id like the other facade calls, and "
+         "records the order type and its charge"],
+        ["Spring Security added: session sign-in, staff roles, and an `AuthorizedCommand` decorator around kitchen "
+         "commands; the facade gains a constructor that takes the signed-in role",
+         "Only the right staff may check out or change the kitchen queue, while the role checks stay in plain "
+         "Java under `domain/auth`"],
     ], [CONTENT_W * 0.58, CONTENT_W * 0.42]))
     story.append(Spacer(1, 6))
     story += pending("To be added by each member: the changes from their own Milestone 2 work "
@@ -811,7 +867,10 @@ public class RestaurantFacade {
         ["Thejashvi Venugopal",
          "Strategy and Adapter (regular, happy hour, and student pricing; legacy POS terminal adapter); "
          "pricing and payment demo; Strategy and Adapter sections.",
-         "To be added."],
+         "Template Method checkout (`CheckoutProcess` with dine-in and takeout) and checkout by order id with "
+         "its endpoints; Spring Security sign-in with staff roles and the `AuthorizedCommand` decorator around "
+         "kitchen commands; sign-in and checkout pages; tests for pricing, payment, both checkout flows, and "
+         "role checks; Template Method section."],
     ], [1.55 * inch, (CONTENT_W - 1.55 * inch) / 2, (CONTENT_W - 1.55 * inch) / 2], label_col=True)]))
 
     doc = Doc(path)

@@ -18,6 +18,8 @@ async function request(path, options = {}) {
     error.status = response.status
     throw error
   }
+  // 204 No Content (e.g. logout) has no body to read.
+  if (response.status === 204) return null
   return response.json()
 }
 
@@ -51,4 +53,41 @@ export function sendToKitchen(orderId) {
 
 export function getKitchenQueue() {
   return request('/api/kitchen/queue')
+}
+
+// Sign-in: the session cookie set by login signs every later request.
+
+export function login(username, password) {
+  return request('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) })
+}
+
+export function logout() {
+  return request('/api/auth/logout', { method: 'POST' })
+}
+
+// The signed-in staff member ({ username, role }), or null if nobody is signed in.
+export async function getCurrentStaff() {
+  try {
+    return await request('/api/auth/me')
+  } catch (e) {
+    if (e.status === 401) return null
+    throw e
+  }
+}
+
+// Checkout
+
+export function getPricingStrategies() {
+  return request('/api/pricing/strategies')
+}
+
+export function getOrderTypes() {
+  return request('/api/checkout/order-types')
+}
+
+export function checkout(orderId, orderType, pricingStrategy) {
+  return request('/api/checkout', {
+    method: 'POST',
+    body: JSON.stringify({ orderId, orderType, pricingStrategy }),
+  })
 }
