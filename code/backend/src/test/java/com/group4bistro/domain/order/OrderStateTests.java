@@ -1,0 +1,103 @@
+package com.group4bistro.domain.order;
+
+import com.group4bistro.domain.menu.BeverageFactory;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+public class OrderStateTests {
+
+    private final OrderItem lemonade = new BaseOrderItem(
+            new BeverageFactory().createItem("B401", "Fresh Lemonade", "", 4.50, true));
+
+    private Order newOrder() {
+        return new OrderBuilder().forTable(4).addItem(lemonade).build();
+    }
+
+    private Order orderAdvancedTimes(int moves) {
+        Order order = newOrder();
+        for (int move = 0; move < moves; move++) {
+            order.advance();
+        }
+        return order;
+    }
+
+    @Test
+    public void newOrderStartsPlaced() {
+        assertInstanceOf(PlacedState.class, newOrder().getState());
+        assertEquals("PLACED", newOrder().getState().getName());
+    }
+
+    @Test
+    public void advanceWalksTheWholeLifecycle() {
+        Order order = newOrder();
+        for (String expected : List.of("PREPARING", "READY", "SERVED", "PAID")) {
+            order.advance();
+            assertEquals(expected, order.getState().getName());
+        }
+    }
+
+    @Test
+    public void cancelIsAllowedUntilTheOrderIsServed() {
+        for (int moves = 0; moves <= 2; moves++) {
+            Order order = orderAdvancedTimes(moves);
+            order.cancel();
+            assertInstanceOf(CancelledState.class, order.getState());
+        }
+    }
+
+    @Test
+    public void cancelIsRefusedOnceServedOrPaid() {
+        for (int moves = 3; moves <= 4; moves++) {
+            Order order = orderAdvancedTimes(moves);
+            String before = order.getState().getName();
+            assertThrows(IllegalStateException.class, order::cancel);
+            assertEquals(before, order.getState().getName());
+        }
+    }
+
+    @Test
+    public void paidOrderCannotAdvance() {
+        Order order = orderAdvancedTimes(4);
+        IllegalStateException e = assertThrows(IllegalStateException.class, order::advance);
+        assertEquals("Cannot advance an order that is already PAID", e.getMessage());
+        assertInstanceOf(PaidState.class, order.getState());
+    }
+
+    @Test
+    public void cancelledOrderCannotAdvanceOrCancelAgain() {
+        Order order = newOrder();
+        order.cancel();
+        assertThrows(IllegalStateException.class, order::advance);
+        assertThrows(IllegalStateException.class, order::cancel);
+        assertInstanceOf(CancelledState.class, order.getState());
+    }
+
+    @Test
+    public void restoreStatePutsBackASavedState() {
+        Order order = orderAdvancedTimes(1);
+        OrderState saved = order.getState();
+        order.cancel();
+        order.restoreState(saved);
+        assertInstanceOf(PreparingState.class, order.getState());
+        order.advance();
+        assertEquals("READY", order.getState().getName());
+    }
+
+    @Test
+    public void restoreStateRejectsNull() {
+        assertThrows(IllegalArgumentException.class, () -> newOrder().restoreState(null));
+    }
+
+    @Test
+    public void everyStatusNameMapsBackToItsState() {
+        for (String name : List.of("PLACED", "PREPARING", "READY", "SERVED", "PAID", "CANCELLED")) {
+            assertEquals(name, OrderStates.fromName(name).getName());
+        }
+        assertThrows(IllegalArgumentException.class, () -> OrderStates.fromName("COOKING"));
+    }
+}

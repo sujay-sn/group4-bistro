@@ -8,6 +8,7 @@ import com.group4bistro.domain.order.MakeItCombo;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.domain.order.OrderBuilder;
 import com.group4bistro.domain.order.OrderItem;
+import com.group4bistro.domain.order.OrderState;
 import com.group4bistro.facade.OrderLine;
 import com.group4bistro.facade.RestaurantFacade;
 import org.springframework.stereotype.Component;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Console demo for the order subsystem: Decorator and Builder.
+ * Console demo for the order subsystem: Decorator, Builder and State.
  *
  * Spring's @Order is written in full because the domain class Order has the same name.
  */
@@ -31,7 +32,7 @@ public class OrderPatternDemo implements PatternDemo {
 
     @Override
     public String getTitle() {
-        return "Orders: Decorator + Builder";
+        return "Orders: Decorator + Builder + State";
     }
 
     @Override
@@ -80,6 +81,36 @@ public class OrderPatternDemo implements PatternDemo {
         printOrder(placed);
         System.out.println("Facade: findOrder(\"" + placed.getId() + "\") returns it from the order repository: "
                 + facade.findOrder(placed.getId()).isPresent() + ".");
+
+        System.out.println();
+        System.out.println("State: each status is its own class, and Order hands advance() and cancel() to it.");
+        System.out.println("  " + built.getId() + " starts as " + built.getState().getName());
+        for (int move = 0; move < 4; move++) {
+            OrderState before = built.getState();
+            built.advance();
+            System.out.printf("  advance(): %-10s -> %-10s (decided by %s)%n",
+                    before.getName(), built.getState().getName(), before.getClass().getSimpleName());
+        }
+        try {
+            built.advance();
+        } catch (IllegalStateException e) {
+            System.out.println("State: PaidState refuses to move on. " + e.getMessage() + ".");
+        }
+
+        Order cancelled = new OrderBuilder().forTable(2).customer("Kim").addItem(new BaseOrderItem(lemonade)).build();
+        cancelled.advance();
+        OrderState saved = cancelled.getState();
+        cancelled.cancel();
+        System.out.println("State: " + cancelled.getId() + " is cancelled while " + saved.getName()
+                + "; it is now " + cancelled.getState().getName() + ".");
+        try {
+            cancelled.advance();
+        } catch (IllegalStateException e) {
+            System.out.println("State: CancelledState refuses to move on. " + e.getMessage() + ".");
+        }
+        cancelled.restoreState(saved);
+        System.out.println("State: restoreState() puts back the saved state, as undoing a kitchen cancel needs: "
+                + cancelled.getState().getName() + ".");
     }
 
     private void printItem(String label, OrderItem item) {

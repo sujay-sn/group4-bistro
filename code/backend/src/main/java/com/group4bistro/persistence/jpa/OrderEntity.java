@@ -16,6 +16,7 @@ import java.util.List;
 /**
  * Database row for a placed order. The lines are stored as menu item ids plus
  * add-on codes; OrderEntityMapper rebuilds the decorated order items from them.
+ * The status column stores the name of the order's current state.
  */
 @Entity
 @Table(name = "orders")
@@ -30,6 +31,10 @@ public class OrderEntity {
 
     @Column(length = 500)
     private String notes;
+
+    /** Name of the order's current state, e.g. "PREPARING". */
+    @Column(nullable = false, length = 20)
+    private String status = "PLACED";
 
     /** When the order was first stored; keeps findAll() in placing order. */
     @Column(nullable = false)
@@ -64,6 +69,10 @@ public class OrderEntity {
         return notes;
     }
 
+    public String getStatus() {
+        return status;
+    }
+
     public Instant getPlacedAt() {
         return placedAt;
     }
@@ -73,10 +82,12 @@ public class OrderEntity {
     }
 
     /** Copies the order details in; lines are replaced, not appended. */
-    public void update(int tableNumber, String customerName, String notes, List<OrderLineEntity> newLines) {
+    public void update(int tableNumber, String customerName, String notes, String status,
+                       List<OrderLineEntity> newLines) {
         this.tableNumber = tableNumber;
         this.customerName = customerName;
         this.notes = notes;
+        this.status = status;
         this.lines.clear();
         this.lines.addAll(newLines);
     }

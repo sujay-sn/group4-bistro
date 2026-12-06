@@ -5,6 +5,7 @@ Running log of design and code changes. Milestone 2 asks for "what changed since
 ## Milestone 2
 
 - Database: H2 in memory under a default `dev` profile, through Spring Data JPA. New `persistence/jpa` package with entities (`MenuCategoryEntity`, `MenuItemEntity`, `OrderEntity`, `OrderLineEntity`), mappers that rebuild the Composite menu and decorated order items, and `JpaMenuRepository` / `JpaOrderRepository` (marked `@Primary`) implementing the existing repository interfaces. The menu is seeded into the database on first use. Orders read back from the database are fresh objects, so changes to an order must be saved again.
+- Order State (Sakshi, Milestone 2): `PlacedState`, `PreparingState`, `ReadyState`, `ServedState`, `PaidState`, `CancelledState` implementing `OrderState`; `Order` gains `getState()`, `advance()`, `cancel()`, `transitionTo()` and `restoreState()`, plus `OrderStates.fromName()`. Cancel is allowed until an order is served. `RestaurantFacade.advanceOrder(orderId)` (a PLACED order must be in the kitchen first) saves the order after each move. New endpoint `POST /api/orders/{orderId}/advance` (404 unknown, 409 with `ErrorResponse` for a forbidden move); order responses now include `status`. `OrderEntity` gains a `status` column and `OrderEntity.update(...)` takes the status; `OrderEntityMapper` restores the state on load. `OrderPatternDemo` shows the lifecycle.
 
 ## Milestone 1
 

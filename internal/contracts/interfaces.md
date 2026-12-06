@@ -24,7 +24,7 @@ public interface OrderState {
 }
 ```
 
-`Order`: constructor `Order(String id, int tableNumber, String customerName, List<OrderItem> items, String notes)`, getters for each field, and `getSubtotal()`. Sakshi's `OrderBuilder` calls this constructor. In Milestone 2, Sakshi adds the current `OrderState` to `Order`, plus `getState()`, `advance()`, and `cancel()` that delegate to it. Ganesh and Thejashvi can create orders directly with the constructor for testing until the builder is in.
+`Order`: constructor `Order(String id, int tableNumber, String customerName, List<OrderItem> items, String notes)`, getters for each field, and `getSubtotal()`. Sakshi's `OrderBuilder` calls this constructor. Milestone 2 (State) adds `getState()`, `advance()` and `cancel()` (both delegate to the current state and throw `IllegalStateException` for a move it forbids), `transitionTo(OrderState)` (used by the state classes) and `restoreState(OrderState)`, which puts back a saved state without the transition rules: for undoing a kitchen cancel (save `getState()` before `cancel()`, restore it in `undo()`) and for rebuilding stored orders. `OrderStates.fromName("PREPARING")` turns a stored status name back into its state. New orders start as `PlacedState`. Ganesh and Thejashvi can create orders directly with the constructor for testing until the builder is in.
 
 ## Kitchen (Ganesh owns)
 
