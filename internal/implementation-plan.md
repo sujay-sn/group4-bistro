@@ -100,7 +100,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 - [x] `POST /api/orders/{orderId}/advance` (409 for an invalid move) and `status` in every order response, as already described in `api-contract.md`
 - [ ] With Ganesh: `CancelOrderCommand` calls `order.cancel()`, so the state decides whether a cancel is allowed; new `OrderEvent` values for the lifecycle so the kitchen display reacts to status changes
 - [x] With Sujay: order status stored by the order mapper and restored as the right state class. Orders read from the database are fresh objects, so after `advance()` or `cancel()` the facade must save the order again
-- [ ] Waiter POS page: pick a table, add dishes with add-ons, see the running total, place the order, send it to the kitchen, advance its status
+- [x] Waiter POS page: pick a table, add dishes with add-ons, see the running total, place the order, send it to the kitchen, advance its status
 - [x] Tests for every valid and invalid transition
 
 ### Ganesh: Singleton + live kitchen

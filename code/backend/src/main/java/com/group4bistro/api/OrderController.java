@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * Order endpoints. Thin by design: translate HTTP to facade calls and back.
  */
@@ -34,6 +36,12 @@ public class OrderController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().build();
         }
+    }
+
+    /** GET /api/orders/add-ons lists the add-ons with their codes and prices. */
+    @GetMapping("/add-ons")
+    public List<AddOnResponse> getAddOns() {
+        return OrderMapper.toAddOnResponses(facade.getAddOns());
     }
 
     /** GET /api/orders/{orderId} returns one order, or 404 if it does not exist. */

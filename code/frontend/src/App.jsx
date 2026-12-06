@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import MenuPage from './pages/MenuPage.jsx'
 import ComingSoonPage from './pages/ComingSoonPage.jsx'
+import WaiterPage from './pages/WaiterPage.jsx'
 
 const PAGES = [
   { key: 'menu', label: 'Menu' },
@@ -41,8 +42,10 @@ export default function App() {
           ))}
         </nav>
       </header>
-      <main className="app-main">
-        {active === 'menu' ? <MenuPage /> : <ComingSoonPage page={page} />}
+      <main className={active === 'waiter' ? 'app-main wide' : 'app-main'}>
+        {active === 'menu' && <MenuPage />}
+        {active === 'waiter' && <WaiterPage />}
+        {active !== 'menu' && active !== 'waiter' && <ComingSoonPage page={page} />}
       </main>
     </div>
   )

@@ -95,6 +95,11 @@ public class RestaurantFacade {
         return orderRepository.save(builder.build());
     }
 
+    /** Every add-on a dish can be ordered with, for the waiter screen. */
+    public List<AddOn> getAddOns() {
+        return List.of(AddOn.values());
+    }
+
     /** Finds a placed order by its id, e.g. "ORD-1001". */
     public Optional<Order> findOrder(String orderId) {
         return orderRepository.findById(orderId);
