@@ -22,6 +22,7 @@ import com.group4bistro.domain.kitchen.CancelOrderCommand;
 import com.group4bistro.domain.kitchen.Kitchen;
 import com.group4bistro.domain.kitchen.KitchenDisplay;
 import com.group4bistro.domain.kitchen.OrderCommand;
+import com.group4bistro.domain.kitchen.OrderObserver;
 import com.group4bistro.domain.kitchen.SendToKitchenCommand;
 import com.group4bistro.domain.kitchen.WaiterNotifier;
 import com.group4bistro.domain.menu.MenuCategory;
@@ -233,6 +234,14 @@ public class RestaurantFacade {
         Optional<OrderCommand> undone = kitchen.undoLast();
         undone.ifPresent(command -> orderRepository.save(command.getOrder()));
         return undone.map(OrderCommand::describe);
+    }
+
+        /**
+     * Attaches one more observer to the kitchen, such as the live stream that
+     * pushes kitchen events to browsers. Every kitchen event reaches it from then on.
+     */
+    public void attachKitchenObserver(OrderObserver observer) {
+        kitchen.attach(observer);
     }
 
     /** Orders being prepared, in the order they reached the kitchen. */
