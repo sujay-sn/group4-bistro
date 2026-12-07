@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import MenuPage from './pages/MenuPage.jsx'
-import ComingSoonPage from './pages/ComingSoonPage.jsx'
+import KitchenPage from './pages/KitchenPage.jsx'
 import WaiterPage from './pages/WaiterPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import CheckoutPage from './pages/CheckoutPage.jsx'
@@ -96,13 +96,13 @@ export default function App() {
           )}
         </div>
       </header>
-      <main className={active === 'waiter' && !showLogin ? 'app-main wide' : 'app-main'}>
+      <main className={(active === 'waiter' || active === 'kitchen') && !showLogin ? 'app-main wide' : 'app-main'}>
         {checkingSignIn && <p className="muted">Loading...</p>}
         {!checkingSignIn && showLogin && <LoginPage onSignedIn={signedIn} />}
         {!checkingSignIn && !showLogin && active === 'menu' && <MenuPage />}
         {!checkingSignIn && !showLogin && active === 'waiter' && <WaiterPage />}
         {!checkingSignIn && !showLogin && active === 'checkout' && <CheckoutPage />}
-        {!checkingSignIn && !showLogin && active === 'kitchen' && <ComingSoonPage page={page} />}
+        {!checkingSignIn && !showLogin && active === 'kitchen' && <KitchenPage staff={staff} />}
       </main>
     </div>
   )
