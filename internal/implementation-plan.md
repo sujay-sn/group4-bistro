@@ -79,7 +79,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 
 - [x] **Thejashvi:** `checkout(orderId, pricingStrategyKey)` on the facade, using `findOrder`, plus `POST /api/checkout` (done as `checkout(orderId, orderType, pricingStrategyKey)` with the Template Method)
 - [x] **Thejashvi:** unit tests for the three pricing strategies and the POS adapter (approved, declined over the limit, cents conversion)
-- [ ] **Ganesh:** tidy `Kitchen.java` (duplicated Javadoc line, indentation) and the PR #2 nits (Javadoc indentation, facade import order, `assertFalse`, final newline)
+- [x] **Ganesh:** tidy `Kitchen.java` (duplicated Javadoc line, indentation) and the PR #2 nits (Javadoc indentation, facade import order, `assertFalse`, final newline)
 - [x] **Sujay:** docs for the new send endpoint: `code/README.md` API table, root README status, `docs/architecture.md`
 - [x] **Team:** startup demo orders in the live kitchen queue: decided to keep them (see "Open decisions")
 
@@ -105,7 +105,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 
 ### Ganesh: Singleton + live kitchen
 
-- [ ] `Kitchen` becomes a Singleton: private constructor, `getInstance()`, and the facade gets it from there
+- [x] `Kitchen` becomes a Singleton: private constructor, `getInstance()`, and the facade gets it from there
 - [ ] Server-Sent Events: a new `OrderObserver` that pushes each `OrderEvent` to connected browsers, plus `GET /api/kitchen/stream` (add it to `api-contract.md`). Spring code stays in `config/` or `api/`, not `domain/`
 - [ ] Kitchen display page: live queue that updates on its own over SSE, with cancel and undo buttons
 - [ ] Tests for the Singleton and the stream observer
@@ -133,7 +133,7 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 
 ### Open decisions (need a team answer)
 
-- **Singleton in tests:** a shared `Kitchen` carries state between tests. How should tests get a clean kitchen?
+- ~~**Singleton in tests:**~~ Decided: `Kitchen.reset()` empties the queue, history and tickets; tests that check the kitchen call it in `@BeforeEach`.
 - ~~**Login:**~~ Proposed by Thejashvi and built: roles `WAITER`, `CHEF`, `MANAGER`; session login (cookie) rather than tokens. See `contracts/api-contract.md`, "Sign-in". Team to confirm.
 - ~~**Database:**~~ Decided: H2 in memory for development (default `dev` profile); PostgreSQL on Supabase later as a second profile.
 - ~~**Demo orders in the live API:**~~ Decided: the startup demo keeps sharing the live facade, so its orders stay in the API.
