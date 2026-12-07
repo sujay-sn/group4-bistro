@@ -50,4 +50,38 @@ public class RestaurantFacadeKitchenTests {
 
         assertThrows(IllegalStateException.class, () -> facade.sendToKitchen(order.getId()));
     }
+
+        @Test
+    public void aCancelIsSavedAndUndoBringsBackTheSavedState() {
+        Order order = facade.placeOrder(7, "Lee", "", List.of(new OrderLine("M201", List.of())));
+        facade.sendToKitchen(order.getId());
+        facade.advanceOrder(order.getId());
+
+        facade.cancelOrder(order.getId());
+        assertEquals("CANCELLED", facade.findOrder(order.getId()).orElseThrow().getState().getName());
+
+        facade.undoLastCommand();
+        assertEquals("PREPARING", facade.findOrder(order.getId()).orElseThrow().getState().getName());
+    }
+
+    @Test
+    public void theKitchenShowsEachOrdersCurrentStatus() {
+        Order order = facade.placeOrder(8, "Ana", "", List.of(new OrderLine("S101", List.of())));
+        facade.sendToKitchen(order.getId());
+        facade.advanceOrder(order.getId());
+
+        assertEquals("PREPARING", facade.getKitchenQueue().get(0).getState().getName());
+        assertTrue(facade.getKitchenScreen().get(0).contains("PREPARING"));
+    }
+
+    @Test
+    public void aServedOrderLeavesTheKitchenQueue() {
+        Order order = facade.placeOrder(9, "Raj", "", List.of(new OrderLine("D302", List.of())));
+        facade.sendToKitchen(order.getId());
+        facade.advanceOrder(order.getId());
+        facade.advanceOrder(order.getId());
+        facade.advanceOrder(order.getId());
+
+        assertTrue(facade.getKitchenQueue().isEmpty());
+    }
 }

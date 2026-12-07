@@ -1,10 +1,11 @@
 package com.group4bistro.domain.auth;
 
-import com.group4bistro.domain.kitchen.OrderCommand;
-
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+
+import com.group4bistro.domain.kitchen.OrderCommand;
+import com.group4bistro.domain.order.Order;
 
 /**
  * Decorator pattern: a decorator around a kitchen command.
@@ -44,6 +45,11 @@ public class AuthorizedCommand implements OrderCommand {
     @Override
     public String describe() {
         return wrapped.describe();
+    }
+
+        @Override
+    public Order getOrder() {
+        return wrapped.getOrder();
     }
 
     /** True if the acting staff member's role may run this command. */

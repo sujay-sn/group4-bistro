@@ -28,6 +28,6 @@ public class KitchenMapper {
         for (OrderItem item : order.getItems()) {
             items.add(item.getDescription());
         }
-        return new KitchenTicketResponse(order.getId(), order.getTableNumber(), items);
+        return new KitchenTicketResponse(order.getId(), order.getTableNumber(), order.getState().getName(), items);
     }
 }

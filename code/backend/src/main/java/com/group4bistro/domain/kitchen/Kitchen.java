@@ -128,6 +128,26 @@ public class Kitchen {
         throw new IllegalStateException("Order " + order.getId() + " is not in the kitchen");
     }
 
+    /**
+     * Called after an order in the kitchen moves to a new status. The ticket is
+     * replaced with the updated order, a SERVED order leaves the kitchen, and
+     * every observer hears STATUS_CHANGED. Orders that are not in the kitchen
+     * are ignored.
+     */
+    public synchronized void orderStatusChanged(Order order) {
+        for (int position = 0; position < activeTickets.size(); position++) {
+            if (activeTickets.get(position).getId().equals(order.getId())) {
+                if ("SERVED".equals(order.getState().getName())) {
+                    activeTickets.remove(position);
+                } else {
+                    activeTickets.set(position, order);
+                }
+                notifyObservers(order, OrderEvent.STATUS_CHANGED);
+                return;
+            }
+        }
+    }
+
     /** Finds an order on the ticket list by its id. */
     public synchronized Optional<Order> findTicket(String orderId) {
         for (Order order : activeTickets) {

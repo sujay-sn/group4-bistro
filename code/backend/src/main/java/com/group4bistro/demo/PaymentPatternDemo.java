@@ -1,5 +1,12 @@
 package com.group4bistro.demo;
 
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.stereotype.Component;
+
 import com.group4bistro.domain.auth.AuthorizedCommand;
 import com.group4bistro.domain.auth.NotAuthorizedException;
 import com.group4bistro.domain.auth.StaffRole;
@@ -14,12 +21,6 @@ import com.group4bistro.domain.payment.PosTerminalAdapter;
 import com.group4bistro.domain.pricing.PricingStrategy;
 import com.group4bistro.facade.OrderLine;
 import com.group4bistro.facade.RestaurantFacade;
-import org.springframework.stereotype.Component;
-
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * Console demo for pricing, payment, checkout and sign-in roles: Strategy,
@@ -114,6 +115,11 @@ public class PaymentPatternDemo implements PatternDemo {
             @Override
             public String describe() {
                 return "Cancel order ORD-DEMO";
+            }
+
+            @Override
+            public Order getOrder() {
+                return null;
             }
         };
     }
