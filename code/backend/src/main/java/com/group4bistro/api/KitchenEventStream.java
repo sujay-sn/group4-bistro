@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -63,6 +65,19 @@ public class KitchenEventStream implements OrderObserver {
         for (SseEmitter connection : connections) {
             send(connection, update);
         }
+    }
+
+    /**
+     * Closes every live connection as soon as the application starts shutting
+     * down. A live connection is a request that never finishes on its own, so
+     * without this the shutdown would wait for it until it times out.
+     */
+    @EventListener(ContextClosedEvent.class)
+    public void closeAllConnections() {
+        for (SseEmitter connection : connections) {
+            connection.complete();
+        }
+        connections.clear();
     }
 
     /** How many browsers are watching right now. */

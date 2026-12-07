@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter;
@@ -87,11 +89,28 @@ public class KitchenEventStreamTests {
 
         assertEquals(1, stream.getConnectionCount());
     }
+    
+        @Test
+    public void shuttingDownClosesEveryConnection() {
+        RecordingConnection browser = new RecordingConnection();
+        stream.register(browser);
+
+        stream.closeAllConnections();
+
+        assertTrue(browser.closed);
+        assertEquals(0, stream.getConnectionCount());
+    }
 
     /** Stands in for a browser: keeps every event it is sent. */
     private static class RecordingConnection extends SseEmitter {
 
         private final List<KitchenStreamEvent> received = new ArrayList<>();
+        private boolean closed;
+
+        @Override
+        public void complete() {
+            closed = true;
+        }
 
         @Override
         public void send(SseEventBuilder event) {
