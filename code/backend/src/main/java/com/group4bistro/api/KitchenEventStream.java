@@ -60,8 +60,8 @@ public class KitchenEventStream implements OrderObserver {
 
     @Override
     public void update(Order order, OrderEvent event) {
-        KitchenStreamEvent update = new KitchenStreamEvent(event.name(), order.getId(), order.getTableNumber(),
-                order.getState().getName(), currentQueue());
+        KitchenStreamEvent update = new KitchenStreamEvent(event.name(), order.getId(),
+                order.getTableNumber(), order.getState().getName(), currentQueue());
         for (SseEmitter connection : connections) {
             send(connection, update);
         }

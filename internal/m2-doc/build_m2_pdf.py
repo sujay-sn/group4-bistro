@@ -503,77 +503,82 @@ for (String code : line.addOns()) {
 """)
     story += pattern(
         "Command: kitchen requests", "`OrderCommand`, `SendToKitchenCommand`, `CancelOrderCommand`, `Kitchen` in `domain/kitchen`",
-        "Kitchen requests are objects implementing `OrderCommand`. The `Kitchen` queues and executes "
-        "them and keeps a history, so the last command can be undone.",
+        "Kitchen requests are objects implementing `OrderCommand`. The `Kitchen` is the invoker: it queues "
+        "commands, runs them in order, and pushes each one onto a history stack, so the most recent one can "
+        "be undone without the kitchen knowing what any command does. In Milestone 2 the commands work with "
+        "the order's State: a cancel asks the order to cancel itself, so a SERVED order refuses, and undoing "
+        "it puts back the earlier state and the order's place in the queue.",
         """
-public class SendToKitchenCommand implements OrderCommand {
+public class CancelOrderCommand implements OrderCommand {
     private final Kitchen kitchen;
     private final Order order;
+    private OrderState previousState;
+    private int previousPosition = -1;
 
     @Override
     public void execute() {
-        kitchen.addTicket(order);
-        kitchen.notifyObservers(order, OrderEvent.SENT_TO_KITCHEN);
+        if (!kitchen.hasTicket(order.getId())) {
+            throw new IllegalStateException("Order " + order.getId() + " is not in the kitchen");
+        }
+        previousState = order.getState();
+        order.cancel();
+        previousPosition = kitchen.removeTicket(order);
+        kitchen.notifyObservers(order, OrderEvent.CANCELLED);
     }
 
     @Override
     public void undo() {
-        kitchen.removeTicket(order);
-        kitchen.notifyObservers(order, OrderEvent.SEND_UNDONE);
+        if (previousPosition < 0) {
+            throw new IllegalStateException("Cannot undo a cancel that never ran");
+        }
+        order.restoreState(previousState);
+        kitchen.addTicket(order, previousPosition);
+        kitchen.notifyObservers(order, OrderEvent.CANCEL_UNDONE);
     }
 }
 
-// Kitchen as the invoker: queue, run in arrival order, keep a history for undo
-public void runPending() {
+// Kitchen, the invoker: runs queued commands and records them for undo
+public synchronized void runPending() {
     while (!pending.isEmpty()) {
         OrderCommand command = pending.removeFirst();
         command.execute();
         history.push(command);
     }
 }
-
-public Optional<OrderCommand> undoLast() {
-    if (history.isEmpty()) {
-        return Optional.empty();
-    }
-    OrderCommand last = history.pop();
-    last.undo();
-    return Optional.of(last);
-}
 """)
     story += pattern(
-        "Observer: order notifications", "`OrderObserver`, `KitchenDisplay`, `WaiterNotifier` in `domain/kitchen`",
-        "The kitchen notifies every attached `OrderObserver` when an order is sent or cancelled, or when "
-        "either is undone. In "
-        "Milestone 2 a live browser feed becomes one more observer.",
+        "Observer: order notifications", "`OrderObserver` in `domain/kitchen`; `KitchenEventStream` in `api/`",
+        "The `Kitchen` is the subject: every command, and every status change, is announced to each attached "
+        "`OrderObserver` without the kitchen knowing who they are. `KitchenDisplay` and `WaiterNotifier` "
+        "were the first observers. In Milestone 2 the live kitchen page is simply one more: "
+        "`KitchenEventStream` pushes each event, with the queue after it, to every open browser over "
+        "Server-Sent Events (`GET /api/kitchen/stream`), and the page redraws without asking.",
         """
-// Kitchen as the subject
-public void attach(OrderObserver observer) {
-    if (!observers.contains(observer)) {
-        observers.add(observer);
-    }
-}
-
-public void notifyObservers(Order order, OrderEvent event) {
+// Kitchen, the subject
+public synchronized void notifyObservers(Order order, OrderEvent event) {
     for (OrderObserver observer : List.copyOf(observers)) {
         observer.update(order, event);
     }
 }
 
-// A concrete observer: the waiter's buzzer
-public class WaiterNotifier implements OrderObserver {
-    private final List<String> messages = new ArrayList<>();
+// One more observer: pushes every kitchen event to the open kitchen pages
+@Component
+public class KitchenEventStream implements OrderObserver {
+    private final RestaurantFacade facade;
+    private final List<SseEmitter> connections = new CopyOnWriteArrayList<>();
+
+    public KitchenEventStream(RestaurantFacade facade) {
+        this.facade = facade;
+        facade.attachKitchenObserver(this);
+    }
 
     @Override
     public void update(Order order, OrderEvent event) {
-        String text = switch (event) {
-            case SENT_TO_KITCHEN -> "order " + order.getId() + " is now being prepared";
-            case CANCELLED -> "order " + order.getId() + " was cancelled";
-            case SEND_UNDONE -> "order " + order.getId() + " was pulled back from the kitchen";
-            case CANCEL_UNDONE -> "cancel of order " + order.getId()
-            + " was reversed, it is cooking again";
-        };
-        messages.add("Waiter, table " + order.getTableNumber() + ": " + text);
+        KitchenStreamEvent update = new KitchenStreamEvent(event.name(), order.getId(),
+                order.getTableNumber(), order.getState().getName(), currentQueue());
+        for (SseEmitter connection : connections) {
+            send(connection, update);   // a closed connection is dropped
+        }
     }
 }
 """)
@@ -694,8 +699,38 @@ public class RestaurantFacade {
     story += pattern(
         "Singleton: one kitchen", "`Kitchen` in `domain/kitchen`",
         "A restaurant has one kitchen, so every part of the app must share the same queue, history, and "
-        "observers through `Kitchen.getInstance()`.",
-        pending_note="To be added by Ganesh: description and a code snippet.")
+        "observers. The constructor is private, so no other class can create a kitchen, and everyone, starting "
+        "with the facade, reaches the one instance through `Kitchen.getInstance()`. The instance is created "
+        "once when the class loads, which the JVM guarantees happens only once even with many threads. Web "
+        "requests do run on many threads at once, so every method that touches the kitchen's state is "
+        "`synchronized`, and `getActiveTickets()` hands out a snapshot rather than the live list. Tests call "
+        "`reset()` to start each test with an empty kitchen.",
+        """
+public class Kitchen {
+    private static final Kitchen INSTANCE = new Kitchen();
+
+    private final Deque<OrderCommand> pending = new ArrayDeque<>();
+    private final Deque<OrderCommand> history = new ArrayDeque<>();
+    private final List<Order> activeTickets = new ArrayList<>();
+    private final List<OrderObserver> observers = new ArrayList<>();
+
+    private Kitchen() {
+    }
+
+    /** The one kitchen shared by the whole application. */
+    public static Kitchen getInstance() {
+        return INSTANCE;
+    }
+
+    /** A snapshot of the orders being prepared, in the order they reached the kitchen. */
+    public synchronized List<Order> getActiveTickets() {
+        return List.copyOf(activeTickets);
+    }
+}
+
+// RestaurantFacade
+this.kitchen = Kitchen.getInstance();
+""")
     story += pattern(
         "Template Method: the checkout flow", "`CheckoutProcess`, `DineInCheckout`, `TakeoutCheckout` in `domain/checkout`",
         "`CheckoutProcess.checkout(...)` is the template method. It is `final`, so dine-in and takeout always "
@@ -790,7 +825,18 @@ public class TakeoutCheckout extends CheckoutProcess {
         ["Orders and the menu are stored in an H2 database and read back with identical decorated items and totals",
          "`POST /api/orders`, then `GET /api/orders/{orderId}`; `mvnw test` (database tests)"],
         ["Send a placed order to the kitchen by its order id",
-         "`POST /api/kitchen/orders/{orderId}/send` (404 for an unknown order, 409 if already in the kitchen)"],
+         "`POST /api/kitchen/orders/{orderId}/send` (404 for an unknown order, 409 with a reason if it is "
+         "already in the kitchen or no longer PLACED)"],
+        ["One shared kitchen: every screen and request sees the same queue, history, and observers",
+         "`mvnw test` (`KitchenSingletonTests`); startup console demo, kitchen section"],
+        ["The kitchen follows the order's state: a SERVED order cannot be cancelled, undoing a cancel restores "
+         "the earlier status, a send cannot be undone once the kitchen accepted the order, and a SERVED order "
+         "leaves the kitchen",
+         "`POST /api/kitchen/orders/{orderId}/cancel`, `POST /api/kitchen/undo` (409 with a reason when "
+         "refused); startup console demo, kitchen section"],
+        ["Live kitchen page: orders appear and change status on the chef's screen as they happen, without "
+         "reloading; the chef starts cooking, marks orders ready, cancels, and undoes from there",
+         "React kitchen page; `GET /api/kitchen/stream` (Server-Sent Events)"],
         ["Check out a served order as dine-in or takeout with a chosen pricing option; an approved payment marks "
          "the order PAID, and an order that is not served yet is refused before anything is charged",
          "React checkout page; `POST /api/checkout`, `GET /api/checkout/order-types`; startup console demo, "
@@ -802,8 +848,7 @@ public class TakeoutCheckout extends CheckoutProcess {
          "`POST /api/kitchen/orders/{orderId}/cancel` signed in as a waiter returns 403; startup console demo"],
     ], [CONTENT_W * 0.55, CONTENT_W * 0.45]))
     story.append(Spacer(1, 6))
-    story += pending("To be added as features land: order states (Sakshi), the shared kitchen and live kitchen "
-                     "updates (Ganesh), and the remaining React pages.")
+    story += pending("To be added as features land: order states (Sakshi) and the remaining React pages.")
     story.append(Spacer(1, 10))
 
     # Changes since Milestone 1 (new)
@@ -827,6 +872,20 @@ public class TakeoutCheckout extends CheckoutProcess {
          "commands; the facade gains a constructor that takes the signed-in role",
          "Only the right staff may check out or change the kitchen queue, while the role checks stay in plain "
          "Java under `domain/auth`"],
+        ["`Kitchen` constructor made private; the facade uses `Kitchen.getInstance()`, and the kitchen's "
+         "methods are synchronized",
+         "Singleton: the app must have exactly one kitchen, shared safely across request threads"],
+        ["`CancelOrderCommand` calls `order.cancel()` and its undo calls `restoreState`; `SendToKitchenCommand` "
+         "accepts only PLACED orders; new `OrderEvent.STATUS_CHANGED`; `OrderCommand` gains `getOrder()`",
+         "The kitchen now respects the order's State, observers hear every status change, and the facade can "
+         "save the order a command changed"],
+        ["Kitchen tickets in the API gain `status`; send, cancel, and undo return 409 with a reason when refused",
+         "The kitchen page shows each order's status and explains a refusal"],
+        ["New `KitchenEventStream` observer and `GET /api/kitchen/stream`; the placeholder kitchen page became "
+         "the live kitchen page",
+         "Live kitchen updates, delivered through the existing Observer pattern"],
+        ["The kitchen demo places real orders through the facade instead of building them by hand",
+         "Hand-built order items cannot be stored in the database"],
     ], [CONTENT_W * 0.58, CONTENT_W * 0.42]))
     story.append(Spacer(1, 6))
     story += pending("To be added by each member: the changes from their own Milestone 2 work "
@@ -863,7 +922,10 @@ public class TakeoutCheckout extends CheckoutProcess {
         ["Ganesh Kishor Shetty",
          "Command and Observer (send, cancel, and undo commands; kitchen display and waiter notifier); "
          "kitchen demo; problem statement and functionality sections; Command and Observer sections.",
-         "Send to kitchen by order id (facade method, endpoint, tests). Rest to be added."],
+         "Singleton `Kitchen`; kitchen commands working with order states (cancel, undo, status changes); "
+         "live kitchen updates over Server-Sent Events as a new observer; the React kitchen page; send to "
+         "kitchen by order id; kitchen demo with real orders; tests for the Singleton, the state rules, the "
+         "live stream, and every demo; Singleton, Command, and Observer sections."],
         ["Thejashvi Venugopal",
          "Strategy and Adapter (regular, happy hour, and student pricing; legacy POS terminal adapter); "
          "pricing and payment demo; Strategy and Adapter sections.",
