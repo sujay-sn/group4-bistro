@@ -5,6 +5,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.group4bistro.domain.order.Order;
@@ -15,10 +16,15 @@ import com.group4bistro.domain.order.OrderItem;
  */
 public class KitchenPatternTests {
 
-    private final Kitchen kitchen = new Kitchen();
+    private final Kitchen kitchen = Kitchen.getInstance();
     private final Order orderA = order("ORD-1", 5, "Classic Cheeseburger");
     private final Order orderB = order("ORD-2", 3, "Grilled Salmon");
     private final Order orderC = order("ORD-3", 8, "Tomato Basil Soup");
+
+        @BeforeEach
+    public void startWithAnEmptyKitchen() {
+        kitchen.reset();
+    }
 
     @Test
     public void submittedCommandsWaitUntilRun() {

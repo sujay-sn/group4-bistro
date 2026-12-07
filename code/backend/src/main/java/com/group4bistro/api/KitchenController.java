@@ -33,7 +33,7 @@ public class KitchenController {
         return KitchenMapper.toResponse(facade.getKitchenQueue());
     }
 
-        /**
+    /**
      * POST /api/kitchen/orders/{orderId}/send sends a placed order to the kitchen.
      * Returns 404 for an unknown order and 409 if it is already in the kitchen.
      */

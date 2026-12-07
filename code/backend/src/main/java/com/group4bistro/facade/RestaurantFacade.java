@@ -76,7 +76,7 @@ public class RestaurantFacade {
         this.menuRepository = menuRepository;
         this.orderRepository = orderRepository;
         this.currentStaff = currentStaff;
-        this.kitchen = new Kitchen();
+        this.kitchen = Kitchen.getInstance();
         this.kitchenDisplay = new KitchenDisplay(kitchen);
         this.waiterNotifier = new WaiterNotifier();
         kitchen.attach(kitchenDisplay);
@@ -171,7 +171,7 @@ public class RestaurantFacade {
 
     // Kitchen: Command and Observer
 
-        /**
+    /**
      * Sends a placed order to the kitchen by its id.
      *
      * @return false if no order with that id has been placed

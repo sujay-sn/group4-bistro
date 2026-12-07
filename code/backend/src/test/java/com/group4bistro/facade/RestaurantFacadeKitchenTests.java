@@ -3,10 +3,13 @@ package com.group4bistro.facade;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.group4bistro.domain.kitchen.Kitchen;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.persistence.InMemoryMenuRepository;
 import com.group4bistro.persistence.InMemoryOrderRepository;
@@ -18,6 +21,11 @@ public class RestaurantFacadeKitchenTests {
 
     private final RestaurantFacade facade =
             new RestaurantFacade(new InMemoryMenuRepository(), new InMemoryOrderRepository());
+
+        @BeforeEach
+    public void startWithAnEmptyKitchen() {
+        Kitchen.getInstance().reset();
+    }
 
     @Test
     public void aPlacedOrderCanBeSentToTheKitchenById() {
@@ -31,7 +39,7 @@ public class RestaurantFacadeKitchenTests {
 
     @Test
     public void sendingAnUnknownOrderIdReturnsFalse() {
-        assertTrue(!facade.sendToKitchen("ORD-0"));
+        assertFalse(facade.sendToKitchen("ORD-0"));
         assertTrue(facade.getKitchenQueue().isEmpty());
     }
 
