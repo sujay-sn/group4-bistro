@@ -76,7 +76,7 @@ public class RestaurantFacade {
         this.menuRepository = menuRepository;
         this.orderRepository = orderRepository;
         this.currentStaff = currentStaff;
-        this.kitchen = new Kitchen();
+        this.kitchen = Kitchen.getInstance();
         this.kitchenDisplay = new KitchenDisplay(kitchen);
         this.waiterNotifier = new WaiterNotifier();
         kitchen.attach(kitchenDisplay);
@@ -151,6 +151,7 @@ public class RestaurantFacade {
         }
         order.advance();
         orderRepository.save(order);
+        kitchen.orderStatusChanged(order);
         return found;
     }
 
@@ -171,7 +172,7 @@ public class RestaurantFacade {
 
     // Kitchen: Command and Observer
 
-        /**
+    /**
      * Sends a placed order to the kitchen by its id.
      *
      * @return false if no order with that id has been placed
@@ -203,6 +204,7 @@ public class RestaurantFacade {
      * in an AuthorizedCommand so only chefs and managers may do it.
      *
      * @return false if no order with that id is in the kitchen
+     * @throws IllegalStateException if the order's state does not allow a cancel
      * @throws com.group4bistro.domain.auth.NotAuthorizedException if the acting role may not cancel orders
      */
     public boolean cancelOrder(String orderId) {
@@ -211,6 +213,7 @@ public class RestaurantFacade {
             return false;
         }
         kitchen.execute(new AuthorizedCommand(new CancelOrderCommand(kitchen, order.get()), currentStaff, CANCEL_ROLES));
+        orderRepository.save(order.get());
         return true;
     }
 
@@ -220,13 +223,16 @@ public class RestaurantFacade {
      * history, so a refused undo leaves the history as it was.
      *
      * @throws com.group4bistro.domain.auth.NotAuthorizedException if the acting role may not undo that command
+     * @throws IllegalStateException if that command can no longer be undone
      */
     public Optional<String> undoLastCommand() {
         List<OrderCommand> history = kitchen.getHistory();
         if (!history.isEmpty() && history.get(0) instanceof AuthorizedCommand guarded) {
             guarded.requireAllowed();
         }
-        return kitchen.undoLast().map(OrderCommand::describe);
+        Optional<OrderCommand> undone = kitchen.undoLast();
+        undone.ifPresent(command -> orderRepository.save(command.getOrder()));
+        return undone.map(OrderCommand::describe);
     }
 
     /** Orders being prepared, in the order they reached the kitchen. */

@@ -5,13 +5,14 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.group4bistro.domain.menu.MenuItem;
+import com.group4bistro.domain.kitchen.Kitchen;
 import com.group4bistro.domain.order.Order;
-import com.group4bistro.domain.order.OrderItem;
+import com.group4bistro.facade.OrderLine;
 import com.group4bistro.facade.RestaurantFacade;
 
 /**
- * Console demo for the kitchen: Command and Observer.
+ * Console demo for the kitchen: Command, Observer and Singleton, working with
+ * real orders placed through the facade and their states.
  */
 @Component
 @org.springframework.core.annotation.Order(30)
@@ -25,38 +26,55 @@ public class KitchenPatternDemo implements PatternDemo {
 
     @Override
     public String getTitle() {
-        return "Kitchen: Command + Observer";
+        return "Kitchen: Command + Observer + Singleton";
     }
 
     @Override
     public void run() {
-        Order burger = sampleOrder("ORD-K1", 5, "M203", "B401");
-        Order salmon = sampleOrder("ORD-K2", 3, "M204");
-        Order soup = sampleOrder("ORD-K3", 8, "S103", "D301");
+        System.out.println("Singleton: there is one kitchen. Kitchen.getInstance() returns the same object every time: "
+                + (Kitchen.getInstance() == Kitchen.getInstance()) + ".");
+        System.out.println("Singleton: its constructor is private, so new Kitchen() does not compile anywhere else.");
 
+        Order burger = facade.placeOrder(5, "Demo guest", "", List.of(
+                new OrderLine("M203", List.of("EXTRA_CHEESE")), new OrderLine("B401", List.of())));
+        Order salmon = facade.placeOrder(3, "Demo guest", "", List.of(new OrderLine("M204", List.of())));
+        Order soup = facade.placeOrder(8, "Demo guest", "", List.of(
+                new OrderLine("S103", List.of()), new OrderLine("D301", List.of())));
+
+        System.out.println();
         System.out.println("Command: each request is an object the kitchen queues, runs, and can undo.");
-        facade.sendToKitchen(burger);
-        facade.sendToKitchen(salmon);
-        facade.sendToKitchen(soup);
-        System.out.println("  Sent three orders. Kitchen queue: " + queueIds());
+        facade.sendToKitchen(burger.getId());
+        facade.sendToKitchen(salmon.getId());
+        facade.sendToKitchen(soup.getId());
+        System.out.println("  Sent three orders. Kitchen queue: " + queue());
 
-        facade.cancelOrder("ORD-K2");
-        System.out.println("  Cancelled ORD-K2. Kitchen queue: " + queueIds());
+        facade.advanceOrder(salmon.getId());
+        System.out.println("  The kitchen accepted " + salmon.getId() + ": " + queue());
 
-        facade.undoLastCommand().ifPresent(undone ->
-                System.out.println("  Undid \"" + undone + "\". ORD-K2 is back in its old spot: " + queueIds()));
+        facade.cancelOrder(salmon.getId());
+        System.out.println("  Cancelled " + salmon.getId() + ". The order's state allowed it and it is now "
+                + statusOf(salmon) + ". Kitchen queue: " + queue());
 
-        facade.undoLastCommand().ifPresent(undone ->
-                System.out.println("  Undid \"" + undone + "\". Kitchen queue: " + queueIds()));
+        facade.undoLastCommand().ifPresent(undone -> System.out.println("  Undid \"" + undone + "\". "
+                + salmon.getId() + " is back in its old spot and " + statusOf(salmon) + " again: " + queue()));
+
+        facade.undoLastCommand().ifPresent(undone -> System.out.println("  Undid \"" + undone + "\". Kitchen queue: "
+                + queue()));
 
         try {
-            facade.sendToKitchen(burger);
+            facade.undoLastCommand();
         } catch (IllegalStateException e) {
-            System.out.println("  Sending ORD-K1 again is refused: " + e.getMessage() + ".");
+            System.out.println("  The next undo is refused: " + e.getMessage() + ".");
+        }
+
+        try {
+            facade.sendToKitchen(burger.getId());
+        } catch (IllegalStateException e) {
+            System.out.println("  Sending " + burger.getId() + " again is refused: " + e.getMessage() + ".");
         }
 
         System.out.println();
-        System.out.println("Observer: the kitchen announced every change; two observers reacted without the kitchen knowing who they are.");
+        System.out.println("Observer: the kitchen announced every change; the observers reacted without the kitchen knowing who they are.");
         for (String line : facade.getKitchenDisplayLog()) {
             System.out.println("  " + line);
         }
@@ -72,34 +90,15 @@ public class KitchenPatternDemo implements PatternDemo {
         }
     }
 
-    private List<String> queueIds() {
-        List<String> ids = new ArrayList<>();
+    private List<String> queue() {
+        List<String> tickets = new ArrayList<>();
         for (Order order : facade.getKitchenQueue()) {
-            ids.add(order.getId());
+            tickets.add(order.getId() + " " + order.getState().getName());
         }
-        return ids;
+        return tickets;
     }
 
-    /** Builds an order straight from menu dishes. Stand-in until the order builder lands. */
-    private Order sampleOrder(String orderId, int table, String... menuItemIds) {
-        List<OrderItem> items = new ArrayList<>();
-        for (String menuItemId : menuItemIds) {
-            items.add(asOrderItem(facade.findMenuItem(menuItemId).orElseThrow()));
-        }
-        return new Order(orderId, table, "Demo guest", items, "");
-    }
-
-    private OrderItem asOrderItem(MenuItem dish) {
-        return new OrderItem() {
-            @Override
-            public String getDescription() {
-                return dish.getName();
-            }
-
-            @Override
-            public double getPrice() {
-                return dish.getPrice();
-            }
-        };
+    private String statusOf(Order order) {
+        return facade.findOrder(order.getId()).orElseThrow().getState().getName();
     }
 }

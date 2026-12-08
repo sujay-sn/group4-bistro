@@ -30,6 +30,7 @@ public class KitchenDisplay implements OrderObserver {
             case CANCELLED -> "removed cancelled ticket " + order.getId();
             case SEND_UNDONE -> "removed ticket " + order.getId() + " (send undone)";
             case CANCEL_UNDONE -> "restored ticket " + order.getId() + " (cancel undone)";
+            case STATUS_CHANGED -> "ticket " + order.getId() + " is now " + order.getState().getName();
         };
         log.add("Kitchen display: " + change);
         redraw();
@@ -38,7 +39,8 @@ public class KitchenDisplay implements OrderObserver {
     private void redraw() {
         screen.clear();
         for (Order ticket : kitchen.getActiveTickets()) {
-            screen.add(ticket.getId() + " | Table " + ticket.getTableNumber() + " | " + describeItems(ticket));
+            screen.add(ticket.getId() + " | Table " + ticket.getTableNumber() + " | "
+                + ticket.getState().getName() + " | " + describeItems(ticket));
         }
     }
 

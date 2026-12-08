@@ -33,35 +33,55 @@ public class KitchenController {
         return KitchenMapper.toResponse(facade.getKitchenQueue());
     }
 
-        /**
+    /**
      * POST /api/kitchen/orders/{orderId}/send sends a placed order to the kitchen.
-     * Returns 404 for an unknown order and 409 if it is already in the kitchen.
+     * Returns 404 for an unknown order, and 409 with a reason if it is already
+     * in the kitchen or is no longer PLACED.
      */
     @PostMapping("/orders/{orderId}/send")
-    public ResponseEntity<KitchenQueueResponse> send(@PathVariable("orderId") String orderId) {
+    public ResponseEntity<?> send(@PathVariable("orderId") String orderId) {
         try {
             if (!facade.sendToKitchen(orderId)) {
                 return ResponseEntity.notFound().build();
             }
-        } catch (IllegalStateException alreadyInKitchen) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        } catch (IllegalStateException refused) {
+            return conflict(refused);
         }
         return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue()));
     }
 
-    /** POST /api/kitchen/orders/{orderId}/cancel cancels an order in the kitchen, or returns 404. */
+    /**
+     * POST /api/kitchen/orders/{orderId}/cancel cancels an order in the kitchen.
+     * Returns 404 if it isn't in the kitchen, and 409 with a reason if its state
+     * does not allow a cancel.
+     */
     @PostMapping("/orders/{orderId}/cancel")
-    public ResponseEntity<KitchenQueueResponse> cancel(@PathVariable("orderId") String orderId) {
-        if (!facade.cancelOrder(orderId)) {
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<?> cancel(@PathVariable("orderId") String orderId) {
+        try {
+            if (!facade.cancelOrder(orderId)) {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (IllegalStateException refused) {
+            return conflict(refused);
         }
         return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue()));
     }
 
-    /** POST /api/kitchen/undo undoes the most recent kitchen command, if there is one. */
+    /**
+     * POST /api/kitchen/undo undoes the most recent kitchen command, if there is
+     * one. Returns 409 with a reason if that command can no longer be undone.
+     */
     @PostMapping("/undo")
-    public KitchenQueueResponse undo() {
-        facade.undoLastCommand();
-        return KitchenMapper.toResponse(facade.getKitchenQueue());
+    public ResponseEntity<?> undo() {
+        try {
+            facade.undoLastCommand();
+        } catch (IllegalStateException refused) {
+            return conflict(refused);
+        }
+        return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue()));
+    }
+
+    private static ResponseEntity<ErrorResponse> conflict(IllegalStateException refused) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(refused.getMessage()));
     }
 }

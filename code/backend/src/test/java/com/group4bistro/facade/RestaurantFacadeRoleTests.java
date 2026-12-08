@@ -1,13 +1,5 @@
 package com.group4bistro.facade;
 
-import com.group4bistro.domain.auth.CurrentStaff;
-import com.group4bistro.domain.auth.NotAuthorizedException;
-import com.group4bistro.domain.auth.StaffRole;
-import com.group4bistro.domain.order.Order;
-import com.group4bistro.persistence.InMemoryMenuRepository;
-import com.group4bistro.persistence.InMemoryOrderRepository;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -15,6 +7,16 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.group4bistro.domain.auth.CurrentStaff;
+import com.group4bistro.domain.auth.NotAuthorizedException;
+import com.group4bistro.domain.auth.StaffRole;
+import com.group4bistro.domain.kitchen.Kitchen;
+import com.group4bistro.domain.order.Order;
+import com.group4bistro.persistence.InMemoryMenuRepository;
+import com.group4bistro.persistence.InMemoryOrderRepository;
 
 public class RestaurantFacadeRoleTests {
 
@@ -31,6 +33,11 @@ public class RestaurantFacadeRoleTests {
 
     private List<String> queueIds() {
         return facade.getKitchenQueue().stream().map(Order::getId).toList();
+    }
+
+        @BeforeEach
+    public void startWithAnEmptyKitchen() {
+        Kitchen.getInstance().reset();
     }
 
     @Test

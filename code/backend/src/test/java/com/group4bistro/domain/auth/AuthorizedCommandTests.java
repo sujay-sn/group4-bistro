@@ -1,8 +1,4 @@
 package com.group4bistro.domain.auth;
-
-import com.group4bistro.domain.kitchen.OrderCommand;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -12,6 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+
+import com.group4bistro.domain.kitchen.OrderCommand;
+import com.group4bistro.domain.order.Order;
 
 public class AuthorizedCommandTests {
 
@@ -31,6 +31,11 @@ public class AuthorizedCommandTests {
         @Override
         public String describe() {
             return "Cancel order ORD-1001";
+        }
+
+                @Override
+        public Order getOrder() {
+            return null;
         }
     };
 

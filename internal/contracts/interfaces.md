@@ -33,16 +33,17 @@ public interface OrderCommand {
     void execute();
     void undo();
     String describe();
+    Order getOrder();   // Milestone 2: the order it acts on, so the facade can save it
 }
 
 public interface OrderObserver {
     void update(Order order, OrderEvent event);
 }
 
-public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED, SEND_UNDONE, CANCEL_UNDONE }
+public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED, SEND_UNDONE, CANCEL_UNDONE, STATUS_CHANGED }
 ```
 
-In Milestone 2 `Kitchen` becomes a Singleton: everyone gets it through `Kitchen.getInstance()`, never `new`. Until then, only `RestaurantFacade` creates it.
+`Kitchen` is a Singleton: everyone gets it through `Kitchen.getInstance()`; the constructor is private. Tests call `Kitchen.getInstance().reset()` in `@BeforeEach` to start with an empty kitchen.
 
 ## Pricing (Thejashvi owns)
 
