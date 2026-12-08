@@ -50,7 +50,7 @@ Submission: one zip named `Group4_Milestone1.zip`, uploaded by Sujay. It contain
 - [x] Facade: `sendToKitchen(orderId)`, `cancelOrder(orderId)`, `undoLastCommand()` (send by id merged in PR #2)
 - [x] Optional for Milestone 1: kitchen endpoints from `contracts/api-contract.md`
 - [x] `KitchenPatternDemo` (`@Order(30)`). Until Sakshi's builder lands, build test orders with the `Order` constructor directly.
-- [ ] Doc: problem statement and functionality review, Command and Observer snippets
+- [x] Doc: problem statement and functionality review, Command and Observer snippets
 
 ### Thejashvi: pricing and payment (Strategy, Adapter)
 
@@ -106,9 +106,9 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 ### Ganesh: Singleton + live kitchen
 
 - [x] `Kitchen` becomes a Singleton: private constructor, `getInstance()`, and the facade gets it from there
-- [ ] Server-Sent Events: a new `OrderObserver` that pushes each `OrderEvent` to connected browsers, plus `GET /api/kitchen/stream` (add it to `api-contract.md`). Spring code stays in `config/` or `api/`, not `domain/`
-- [ ] Kitchen display page: live queue that updates on its own over SSE, with cancel and undo buttons
-- [ ] Tests for the Singleton and the stream observer
+- [x] Server-Sent Events: a new `OrderObserver` that pushes each `OrderEvent` to connected browsers, plus `GET /api/kitchen/stream` (add it to `api-contract.md`). Spring code stays in `config/` or `api/`, not `domain/`
+- [x] Kitchen display page: live queue that updates on its own over SSE, with cancel and undo buttons
+- [x] Tests for the Singleton and the stream observer
 
 ### Thejashvi: Template Method + login
 

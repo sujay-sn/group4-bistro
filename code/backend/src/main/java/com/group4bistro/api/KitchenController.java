@@ -1,12 +1,14 @@
 package com.group4bistro.api;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.group4bistro.facade.RestaurantFacade;
 
@@ -22,15 +24,21 @@ import com.group4bistro.facade.RestaurantFacade;
 public class KitchenController {
 
     private final RestaurantFacade facade;
+    private final KitchenEventStream eventStream;
 
-    public KitchenController(RestaurantFacade facade) {
+    public KitchenController(RestaurantFacade facade, KitchenEventStream eventStream) {
         this.facade = facade;
+        this.eventStream = eventStream;
     }
 
-    /** GET /api/kitchen/queue returns the orders being prepared. */
-    @GetMapping("/queue")
-    public KitchenQueueResponse getQueue() {
-        return KitchenMapper.toResponse(facade.getKitchenQueue());
+    /**
+     * GET /api/kitchen/stream keeps the response open and pushes a "kitchen"
+     * event for every change in the kitchen (Server-Sent Events). The first
+     * event, CONNECTED, carries the current queue.
+     */
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream() {
+        return eventStream.subscribe();
     }
 
     /**

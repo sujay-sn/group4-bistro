@@ -62,7 +62,6 @@ nav { display: flex; gap: 6px; flex-wrap: wrap; }
   margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem;
   background: var(--badge-bg); color: var(--badge-text);
 }
-.coming-soon { padding: 40px 0; }
 /* Waiter POS */
 .app-main.wide { max-width: 1120px; }
 .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; margin-top: 20px; align-items: start; }
@@ -143,3 +142,39 @@ nav { display: flex; gap: 6px; flex-wrap: wrap; }
 .receipt-lines li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
 .receipt-total { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 8px; font-weight: 700; font-size: 1.1rem; }
 .receipt-paid { color: var(--badge-text); font-weight: 600; }
+
+/* Kitchen */
+.kitchen-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.kitchen-tools { display: flex; align-items: center; gap: 10px; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.live.on { color: var(--badge-text); }
+.live.on::before { background: var(--badge-text); }
+.ticket-rail {
+  list-style: none; margin: 20px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px;
+}
+.kitchen-ticket {
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 16px;
+  background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--border);
+  border-radius: 4px 4px 12px 12px;
+}
+.kitchen-ticket.ticket-preparing { border-top-color: var(--accent); }
+.kitchen-ticket.ticket-ready { border-top-color: var(--badge-text); }
+.ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ticket-table { font-size: 1.35rem; font-weight: 700; }
+.ticket-items { margin: 6px 0 10px; padding-left: 18px; }
+.ticket-actions { margin-top: auto; display: flex; align-items: center; gap: 6px; }
+.ticket-actions .primary-btn { flex: 1; width: auto; padding: 8px; }
+.nav-btn.danger { color: var(--danger, #c0392b); border-color: var(--danger, #c0392b); }
+@media (prefers-color-scheme: dark) { .kitchen { --danger: #f0897c; } }
+.kitchen-empty { padding: 32px 0; }
+.kitchen-updates { margin-top: 28px; }
+.kitchen-updates h2 { font-size: 1rem; }
+.kitchen-updates ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.kitchen-updates li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+.update-time { white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .kitchen-updates li:first-child { animation: just-arrived 1.2s ease-out; }
+}
+@keyframes just-arrived { from { background: var(--badge-bg); } to { background: transparent; } }

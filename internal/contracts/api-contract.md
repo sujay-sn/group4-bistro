@@ -79,7 +79,7 @@ Milestone 2 (State): `POST /api/orders/{orderId}/advance` moves the order to its
 - `POST /api/kitchen/orders/{orderId}/cancel` runs a `CancelOrderCommand`. Returns the queue; 404 if the order isn't in the kitchen.
 - `POST /api/kitchen/undo` undoes the last command. Returns the queue.
 - `GET /api/kitchen/queue` returns `{ "orders": [ { "orderId": "ORD-1001", "tableNumber": 5, "items": ["..."] } ] }`.
-- Milestone 2: `GET /api/kitchen/stream` (Server-Sent Events) pushes each `OrderEvent` live.
+- `GET /api/kitchen/stream` (Server-Sent Events, signed in) keeps the connection open and sends a `kitchen` event for every change: `{ "event": "SENT_TO_KITCHEN", "orderId": "ORD-1001", "tableNumber": 5, "status": "PLACED", "orders": [ ...the whole queue after the change... ] }`. `event` is an `OrderEvent` name, or `CONNECTED` for the first message, which has only `orders`.
 
 ## Pricing, payment and checkout (Thejashvi)
 

@@ -51,6 +51,25 @@ export function sendToKitchen(orderId) {
   return request(`/api/kitchen/orders/${encodeURIComponent(orderId)}/send`, { method: 'POST' })
 }
 
+export function cancelKitchenOrder(orderId) {
+  return request(`/api/kitchen/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'POST' })
+}
+
+export function undoKitchenCommand() {
+  return request('/api/kitchen/undo', { method: 'POST' })
+}
+
+// Live kitchen updates over Server-Sent Events. The browser keeps one connection open,
+// gets a "kitchen" message for every change, and reconnects on its own if it drops.
+// Returns a function that closes the connection.
+export function watchKitchen({ onUpdate, onConnectionChange }) {
+  const source = new EventSource('/api/kitchen/stream')
+  source.addEventListener('kitchen', (message) => onUpdate(JSON.parse(message.data)))
+  source.onopen = () => onConnectionChange(true)
+  source.onerror = () => onConnectionChange(false)
+  return () => source.close()
+}
+
 export function getKitchenQueue() {
   return request('/api/kitchen/queue')
 }
