@@ -47,7 +47,7 @@ The patterns live in a plain-Java `domain` layer with no Spring code, so each on
 
 ![UML class diagram: facade, menu, and order packages](docs/uml/class-diagram-1-facade-menu-order.png)
 
-The second half of the class diagram (kitchen, pricing, payment, checkout) is in [`docs/uml/`](docs/uml/). Dashed boxes are Milestone 2 patterns.
+The second half of the class diagram (kitchen, pricing, payment, checkout) is in [`docs/uml/`](docs/uml/).
 
 ## Status
 
