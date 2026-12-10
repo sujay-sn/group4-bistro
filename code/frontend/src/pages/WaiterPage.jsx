@@ -4,7 +4,8 @@ import {
   getAddOns,
   getKitchenQueue,
   getMenu,
-  getOrder,
+  getOpenOrders,
+  watchKitchen,
   placeOrder,
   sendToKitchen,
 } from '../api/client.js'
@@ -62,6 +63,16 @@ export default function WaiterPage() {
       .catch(() => setLoadError('Could not load the menu. Is the backend running on port 8080?'))
   }, [])
 
+  // Every open order comes from the server, so nothing is lost when the page is left or reloaded,
+  // and the list refreshes on its own whenever the kitchen changes something (e.g. marks an order ready).
+  useEffect(() => {
+    refreshOrders().catch(() => {})
+    return watchKitchen({
+      onUpdate: () => refreshOrders().catch(() => {}),
+      onConnectionChange: () => {},
+    })
+  }, [])
+
   if (loadError) return <p className="error">{loadError}</p>
   if (!menu) return <p className="muted">Loading the POS...</p>
 
@@ -88,12 +99,9 @@ export default function WaiterPage() {
     setLines(lines.filter((line) => line.key !== lineKey))
   }
 
-  async function refreshOrders(current = orders) {
-    const [fresh, queue] = await Promise.all([
-      Promise.all(current.map((order) => getOrder(order.orderId))),
-      getKitchenQueue(),
-    ])
-    setOrders(fresh)
+  async function refreshOrders() {
+    const [open, queue] = await Promise.all([getOpenOrders(), getKitchenQueue()])
+    setOrders([...open].reverse())
     setInKitchen(new Set(queue.orders.map((ticket) => ticket.orderId)))
   }
 

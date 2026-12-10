@@ -70,6 +70,11 @@ export function watchKitchen({ onUpdate, onConnectionChange }) {
   return () => source.close()
 }
 
+// Every order still in progress (not paid or cancelled), oldest first.
+export function getOpenOrders() {
+  return request('/api/orders')
+}
+
 export function getKitchenQueue() {
   return request('/api/kitchen/queue')
 }

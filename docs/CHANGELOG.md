@@ -4,6 +4,7 @@ Running log of design and code changes. Milestone 2 asks for "what changed since
 
 ## Milestone 2
 
+- Waiter page keeps every open order: new `RestaurantFacade.getOpenOrders()` and `GET /api/orders` (orders that are not PAID or CANCELLED, oldest first). The waiter page loads them when it opens instead of remembering only the orders placed in that visit, and refreshes them on every event from the live kitchen stream, so an order the chef marks ready shows "Mark served" right away. Found in testing: after leaving the waiter page or signing in as someone else, its orders disappeared and a ready order could not be served.
 - PAID only through checkout: `OrderState` gains `pay(Order)`, `Order` gains `pay()`. `ServedState.advance()` now throws ("A SERVED order becomes PAID only through checkout") and `ServedState.pay()` moves the order to `PaidState`; every other state refuses `pay()`. `CheckoutProcess` calls `order.pay()` after an approved payment. The waiter page's "Mark paid" button became a "Ready for checkout" note, and the orders demo shows the refused advance and the pay step. Found in review: any signed-in user could mark a served order PAID through the advance endpoint.
 - Restored `GET /api/kitchen/queue`, removed in PR #8 when the live stream arrived; the waiter page reads it to refresh its orders.
 
