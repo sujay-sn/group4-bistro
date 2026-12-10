@@ -315,13 +315,11 @@ def build(path):
                                Paragraph("Figure 1b. Kitchen package and the pricing, payment, and checkout package.", caption)]))
     story.append(Spacer(1, 6))
     story.append(para(
-        "Every request enters through `RestaurantFacade`, which delegates to four packages. In Milestone 1 "
-        "it is a basic facade: it already fronts the menu, orders, kitchen, and pricing, but sending to the "
-        "kitchen and checkout still take a whole `Order`. Milestone 2 completes it with order-id lookups and "
-        "puts every new feature behind it. Two links "
-        "cross packages: `BaseOrderItem` wraps a `MenuItem` from the menu, and kitchen commands and "
-        "checkout both act on an `Order`. Dashed boxes are the Milestone 2 patterns (State, Singleton, "
-        "Template Method)."))
+        "Every request enters through `RestaurantFacade`, which delegates to four packages and takes order "
+        "ids rather than order objects. Two links cross packages: `BaseOrderItem` wraps a `MenuItem` from "
+        "the menu, and kitchen commands and checkout both act on an `Order`. All twelve patterns are now in "
+        "place, so every box is solid. `AuthorizedCommand` wraps any kitchen command and checks the signed-in "
+        "staff role before running it."))
 
     # Database (new in Milestone 2)
     story.append(PageBreak())
@@ -654,43 +652,47 @@ public String getLastAuthCode()
     story.append(Spacer(1, 6))
     story += pattern(
         "Facade: one entry point for every subsystem", "`RestaurantFacade` in `facade/`",
-        "`RestaurantFacade` hides the menu, orders, kitchen, pricing, and payment behind one class. It "
-        "creates and wires the subsystems itself, and the REST controllers and the startup demo call only "
-        "the facade, never a domain class. Callers work with order ids; the facade looks the order up and "
-        "hands it to the right subsystem.",
+        "`RestaurantFacade` is the only way into the system. It creates and wires every subsystem itself: "
+        "the repositories, the one shared kitchen and its observers, the pricing strategies, the POS adapter, "
+        "and the two checkout processes. The REST controllers, the live kitchen stream, and the startup demo "
+        "call only the facade, and always with an order id. Each facade method then coordinates the "
+        "subsystems a request needs: checkout, for example, looks the order up, picks the checkout process "
+        "and pricing strategy, runs the Template Method (which pays through the adapter and marks the order "
+        "Paid), and saves the order.",
         """
 @Service
 public class RestaurantFacade {
-    private final MenuRepository menuRepository;
-    private final OrderRepository orderRepository;
-    private final Kitchen kitchen;
-    private final Map<String, PricingStrategy> pricingStrategies = new LinkedHashMap<>();
-    private final PaymentProcessor paymentProcessor;
 
-    public RestaurantFacade(MenuRepository menuRepository, OrderRepository orderRepository) {
+    public RestaurantFacade(MenuRepository menuRepository, OrderRepository orderRepository,
+            CurrentStaff currentStaff) {
         this.menuRepository = menuRepository;
         this.orderRepository = orderRepository;
-        this.kitchen = new Kitchen();
-        kitchen.attach(new KitchenDisplay(kitchen));
-        kitchen.attach(new WaiterNotifier());
+        this.currentStaff = currentStaff;
+        this.kitchen = Kitchen.getInstance();
+        kitchen.attach(kitchenDisplay);
+        kitchen.attach(waiterNotifier);
         pricingStrategies.put("REGULAR", new RegularPricing());
-        // ... the other strategies
+        // ... HAPPY_HOUR and STUDENT
         this.paymentProcessor = new PosTerminalAdapter(new LegacyPosTerminal());
+        checkoutProcesses.put("DINE_IN", new DineInCheckout(paymentProcessor));
+        checkoutProcesses.put("TAKEOUT", new TakeoutCheckout(paymentProcessor));
     }
 
-    /** Callers pass an order id; the facade finds the order and hands it to the kitchen. */
-    public boolean sendToKitchen(String orderId) {
-        Optional<Order> order = findOrder(orderId);
-        if (order.isEmpty()) {
-            return false;
+    /** One call from the controller; the facade coordinates storage, Strategy, Template Method and Adapter. */
+    public Optional<Receipt> checkout(String orderId, String orderType, String pricingStrategyKey) {
+        CheckoutProcess process = lookUp(checkoutProcesses, orderType, "order type");
+        PricingStrategy strategy = lookUp(pricingStrategies, pricingStrategyKey, "pricing strategy");
+        Optional<Order> found = findOrder(orderId);
+        if (found.isEmpty()) {
+            return Optional.empty();
         }
-        sendToKitchen(order.get());
-        return true;
+        Order order = found.get();
+        Receipt receipt = process.checkout(order, strategy);
+        orderRepository.save(order);
+        return Optional.of(receipt);
     }
 }
 """)
-    story += pending("To finish before submission (Sujay): update this snippet once checkout by order id, "
-                     "order states, and the shared kitchen are behind the facade.")
     story += pattern(
         "State: the order lifecycle", "`OrderState` and its state classes in `domain/order`",
         "Each order status is its own class implementing `OrderState`, and `Order` delegates `advance()` and "
@@ -848,7 +850,7 @@ public class TakeoutCheckout extends CheckoutProcess {
          "`POST /api/kitchen/orders/{orderId}/cancel` signed in as a waiter returns 403; startup console demo"],
     ], [CONTENT_W * 0.55, CONTENT_W * 0.45]))
     story.append(Spacer(1, 6))
-    story += pending("To be added as features land: order states (Sakshi) and the remaining React pages.")
+    story += pending("To be added by Sakshi: rows for the order states and the waiter POS page.")
     story.append(Spacer(1, 10))
 
     # Changes since Milestone 1 (new)
@@ -888,7 +890,7 @@ public class TakeoutCheckout extends CheckoutProcess {
          "Hand-built order items cannot be stored in the database"],
     ], [CONTENT_W * 0.58, CONTENT_W * 0.42]))
     story.append(Spacer(1, 6))
-    story += pending("To be added by each member: the changes from their own Milestone 2 work "
+    story += pending("To be added by Sakshi: the changes from the order states and the waiter POS page "
                      "(taken from `docs/CHANGELOG.md`).")
     story.append(Spacer(1, 10))
 
@@ -902,9 +904,8 @@ public class TakeoutCheckout extends CheckoutProcess {
         ["Presentation slides and a live demo walking through all twelve patterns", "Team"],
     ], [CONTENT_W * 0.78, CONTENT_W * 0.22]))
     story.append(Spacer(1, 6))
-    story += pending("To be confirmed when Milestone 2 is complete: anything not finished by then moves here. "
-                     "Stretch goals if time allows: lunch and dinner menus (State), daily specials (Prototype), "
-                     "table reservations.")
+    story.append(para("If time allows: lunch and dinner menus that switch by time of day (State), daily "
+                      "specials cloned from existing dishes (Prototype), and table reservations."))
     story.append(Spacer(1, 10))
 
     # 8. Contributions
@@ -913,8 +914,9 @@ public class TakeoutCheckout extends CheckoutProcess {
         ["Sujay Sanakka Nagarajappa",
          "Composite and Factory Method (menu subsystem); `RestaurantFacade` foundation and the menu REST "
          "API; shared interfaces for every subsystem.",
+         "Facade: `RestaurantFacade` completed as the single entry point that coordinates every subsystem; "
          "H2 database layer: JPA entities, mappers that rebuild the Composite menu and the decorated order "
-         "items, and database repositories behind the existing interfaces. Facade: to be completed."],
+         "items, and database repositories behind the existing interfaces; database tests."],
         ["Sakshi Deelip Sawant",
          "Builder and Decorator (order subsystem with `OrderBuilder` and add-on decorators); order REST API; "
          "order demo; Builder and Decorator sections.",

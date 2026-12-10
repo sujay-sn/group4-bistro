@@ -141,4 +141,4 @@ How the tables map back to the patterns:
 - The database runs under the `dev` profile (H2 in memory, reseeded on every start), which is the default, so the app runs with no setup.
 - Pattern classes never carry JPA annotations. Milestone 2 adds separate entity classes plus mappers.
 
-The full class-level design is in [`uml/`](uml/): the [class diagram PDF](uml/class-diagram.pdf), plus PNGs of each half. Dashed boxes there are Milestone 2 patterns.
+The full class-level design is in [`uml/`](uml/): the [class diagram PDF](uml/class-diagram.pdf), plus PNGs of each half, covering all twelve patterns. Regenerate them with `python internal/m2-doc/export_uml.py`.

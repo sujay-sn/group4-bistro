@@ -85,20 +85,21 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 
 ### Sujay: Facade + database
 
-- [ ] Complete `RestaurantFacade` as the Facade pattern: every controller and the React app go through it, and it owns the cross-subsystem flows (placing an order, moving it through its states, sending it to the kitchen, checking out). Feature owners add their methods; Sujay reviews every facade change to keep it coherent
+- [x] Complete `RestaurantFacade` as the Facade pattern: every controller and the React app go through it, and it owns the cross-subsystem flows (placing an order, moving it through its states, sending it to the kitchen, checking out). Feature owners add their methods; Sujay reviews every facade change to keep it coherent
 - [x] Database: H2 with Spring Data JPA. Separate entity classes (`MenuItemEntity`, `MenuCategoryEntity`, `OrderEntity`, `OrderLineEntity` storing add-on codes) and mappers that rebuild the Composite menu and the decorated order items. No JPA annotations on pattern classes
 - [x] `JpaMenuRepository` and `JpaOrderRepository` implementing the existing `MenuRepository` and `OrderRepository` interfaces, so nothing above `persistence/` changes. Seed the menu only when the database is empty
 - [ ] PostgreSQL on Supabase as a second profile, with the connection details read from environment variables (never committed). H2 stays the default so the submitted code runs with no setup
 - [x] ER diagram (`docs/architecture.md`, Database section); still to be added to the Milestone 2 document
-- [ ] Keep the UML in sync as patterns land: switch the dashed Milestone 2 boxes to solid, add new classes
+- [x] Keep the UML in sync as patterns land: switch the dashed Milestone 2 boxes to solid, add new classes
 - [x] Milestone 2 document build set up in `internal/m2-doc/` (a copy of the Milestone 1 document, extended with the new sections and the ER diagram)
-- [ ] Fill in the Facade section once checkout by id, order states, and the shared kitchen are behind it; final README pass; submission zip
+- [x] Facade section and snippet in the Milestone 2 document; final README pass
+- [ ] Submission zip `Group4_Milestone2.zip`, once Sakshi's document sections are in and the open issues below are fixed
 
 ### Sakshi: State + waiter POS
 
 - [x] `PlacedState`, `PreparingState`, `ReadyState`, `ServedState`, `PaidState`, `CancelledState` implementing `OrderState` (contract already in place). `Order` holds its current state and delegates `advance()` and `cancel()` to it; an invalid move throws `IllegalStateException`
 - [x] `POST /api/orders/{orderId}/advance` (409 for an invalid move) and `status` in every order response, as already described in `api-contract.md`
-- [ ] With Ganesh: `CancelOrderCommand` calls `order.cancel()`, so the state decides whether a cancel is allowed; new `OrderEvent` values for the lifecycle so the kitchen display reacts to status changes
+- [x] With Ganesh: `CancelOrderCommand` calls `order.cancel()`, so the state decides whether a cancel is allowed; new `OrderEvent` values for the lifecycle so the kitchen display reacts to status changes
 - [x] With Sujay: order status stored by the order mapper and restored as the right state class. Orders read from the database are fresh objects, so after `advance()` or `cancel()` the facade must save the order again
 - [x] Waiter POS page: pick a table, add dishes with add-ons, see the running total, place the order, send it to the kitchen, advance its status
 - [x] Tests for every valid and invalid transition
@@ -118,11 +119,16 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 - [x] Login and checkout pages
 - [x] Tests for both checkout flows (`CheckoutProcessTests`, `RestaurantFacadeCheckoutTests`) and for role checks (`AuthorizedCommandTests`, `RestaurantFacadeRoleTests`, `SecurityCurrentStaffTests`)
 
+### Open issues found in the Milestone 2 review
+
+- [ ] **Paid without paying:** `POST /api/orders/{orderId}/advance` moves a SERVED order to PAID for anyone signed in (the chef included), skipping checkout. Only checkout should be able to mark an order PAID. Touches Sakshi's State code and Thejashvi's checkout
+- [ ] **Waiter page refresh broken:** `GET /api/kitchen/queue` was removed in PR #8 when the live stream replaced it, but the waiter POS page still calls it (`getKitchenQueue` in `api/client.js`), so its order refresh fails. Either restore the endpoint or switch the waiter page to the stream; then update `code/README.md` and `api-contract.md` to match
+
 ### Everyone
 
-- [ ] Update your `PatternDemo` for the new pattern
+- [x] Update your `PatternDemo` for the new pattern
 - [ ] Your sections in the Milestone 2 document: your third pattern with a code snippet, your Milestone 2 functionalities, your changes since Milestone 1, and your contributions cell. In `internal/m2-doc/build_m2_pdf.py`, replace the `pending_note=...` for your pattern with your snippet, and replace the "To be added" text with yours; then run `python internal/m2-doc/build_m2_pdf.py` (writes `milestones/m2/Group4_Milestone2_Document.pdf`)
-- [ ] Keep owner names and team notes out of `code/` (it's what gets submitted)
+- [x] Keep owner names and team notes out of `code/` (it's what gets submitted)
 
 ### Suggested order
 

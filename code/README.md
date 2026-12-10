@@ -18,6 +18,7 @@ A restaurant ordering system built to show object-oriented design patterns worki
 - Backend: Java 21, Spring Boot 4.1 (Spring Web MVC), Maven (wrapper included)
 - Frontend: React 19, Vite 8
 - Storage: H2 database running inside the app, through Spring Data JPA. It runs in memory, so every start begins with a fresh, reseeded menu, and nothing needs installing
+- Security: Spring Security session sign-in with staff roles (demo accounts below)
 
 ## Prerequisites
 
@@ -80,10 +81,13 @@ Everything except the menu and `/api/auth` needs a signed-in user (401 otherwise
 | GET | `/api/menu/items/{itemId}` | One menu item, e.g. `/api/menu/items/M204`; 404 if not found |
 | POST | `/api/orders` | Place an order for a table, with add-ons (`EXTRA_CHEESE`, `MAKE_IT_COMBO`, `EXTRA_SPICY`); 201 with the order, 400 for bad input |
 | GET | `/api/orders/{orderId}` | One order, e.g. `/api/orders/ORD-1001`; 404 if not found |
+| GET | `/api/orders/add-ons` | The add-ons with their codes and prices |
+| POST | `/api/orders/{orderId}/advance` | Move an order to its next status; 404 for an unknown order, 409 with a reason when its current status doesn't allow the move (for example, before it has been sent to the kitchen) |
 | GET | `/api/kitchen/queue` | Orders currently in the kitchen |
-| POST | `/api/kitchen/orders/{orderId}/send` | Send a placed order to the kitchen; 404 if the order doesn't exist, 409 if it's already in the kitchen |
-| POST | `/api/kitchen/orders/{orderId}/cancel` | Cancel an order in the kitchen; 404 if it isn't there |
-| POST | `/api/kitchen/undo` | Undo the most recent kitchen command |
+| GET | `/api/kitchen/stream` | Live kitchen updates as Server-Sent Events; the first event carries the current queue |
+| POST | `/api/kitchen/orders/{orderId}/send` | Send a placed order to the kitchen; 404 if the order doesn't exist, 409 with a reason if it's already in the kitchen or no longer placed |
+| POST | `/api/kitchen/orders/{orderId}/cancel` | Cancel an order in the kitchen; 404 if it isn't there, 409 with a reason if its status doesn't allow a cancel |
+| POST | `/api/kitchen/undo` | Undo the most recent kitchen command; 409 with a reason if it can no longer be undone |
 | GET | `/api/pricing/strategies` | Available pricing strategies: regular, happy hour, student |
 | GET | `/api/checkout/order-types` | Order types at checkout: dine-in (10% service charge) and takeout (packaging fee) |
 | POST | `/api/checkout` | Check out a served order with `{"orderId":"ORD-1001","orderType":"DINE_IN","pricingStrategy":"HAPPY_HOUR"}`; returns the receipt and moves the order to PAID; 400 bad type or strategy, 404 unknown order, 409 not served yet. Waiter or manager only |
@@ -127,7 +131,7 @@ backend/src/main/java/com/group4bistro/
   facade/              RestaurantFacade, the single entry point
   domain/              all design patterns, plain Java with no Spring
     menu/  order/  kitchen/  pricing/  payment/  checkout/  auth/
-  persistence/         storage interfaces and implementations
+  persistence/         storage interfaces, in-memory versions for tests, jpa/ (H2 database)
   config/              sign-in and security rules
   demo/                startup console demo
 frontend/src/

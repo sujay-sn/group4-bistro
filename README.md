@@ -47,14 +47,14 @@ The patterns live in a plain-Java `domain` layer with no Spring code, so each on
 
 ![UML class diagram: facade, menu, and order packages](docs/uml/class-diagram-1-facade-menu-order.png)
 
-The second half of the class diagram (kitchen, pricing, payment, checkout) is in [`docs/uml/`](docs/uml/). Dashed boxes are Milestone 2 patterns.
+The second half of the class diagram (kitchen, pricing, payment, checkout) is in [`docs/uml/`](docs/uml/).
 
 ## Status
 
 | Milestone | Scope | Status |
 |---|---|---|
-| Milestone 1 (~40%) | Specification, design, 8 patterns, menu, order, kitchen, and pricing APIs | All 8 patterns merged; still open: checkout by order id, pricing and payment tests |
-| Milestone 2 (~80%) | Remaining 4 patterns, database, React pages, login, live kitchen updates | Planned |
+| Milestone 1 (~40%) | Specification, design, 8 patterns, menu, order, kitchen, and pricing APIs | Done |
+| Milestone 2 (~80%) | Remaining 4 patterns, database, React pages, login, live kitchen updates | All 12 patterns, the database, login, live kitchen updates, and the React pages are in; finishing the document and two fixes |
 | Final | Final code, slides, presentation | Planned |
 
 ## Quick start

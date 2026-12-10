@@ -57,4 +57,4 @@ Each person adds a class in `demo/` implementing `PatternDemo`, annotated `@Comp
 - Frontend: `cd code/frontend`, `npm install`, `npm run dev`, open http://localhost:5173.
 - Tests: `mvnw.cmd test` in `code/backend`.
 - Milestone 1 PDF: `python internal/m1-doc/build_m1_pdf.py` (needs `pip install reportlab`), writes to `milestones/m1/`.
-- Milestone 2 PDF: `python internal/m2-doc/build_m2_pdf.py`, writes to `milestones/m2/`. Amber boxes in it mark sections still to be filled in.
+- Milestone 2 PDF: `python internal/m2-doc/build_m2_pdf.py`, writes to `milestones/m2/`. Amber boxes in it mark sections still to be filled in. `python internal/m2-doc/export_uml.py` regenerates the diagrams in `docs/uml`.
