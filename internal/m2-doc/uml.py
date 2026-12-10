@@ -107,7 +107,7 @@ def _header(c):
     c.text(36, 88, "- menuRepository, orderRepository")
     c.text(36, 104, "- kitchen = Kitchen.getInstance(), observers")
     c.text(36, 120, "- pricingStrategies, paymentProcessor, checkouts")
-    c.text(36, 136, "+ getMenu(), placeOrder(), findOrder(), advanceOrder()")
+    c.text(36, 136, "+ getMenu(), placeOrder(), getOpenOrders(), advanceOrder()")
     c.text(36, 152, "+ sendToKitchen(), cancelOrder(), undoLastCommand()")
     c.text(36, 168, "+ checkout(orderId, orderType, pricingStrategy)")
     # notation key
