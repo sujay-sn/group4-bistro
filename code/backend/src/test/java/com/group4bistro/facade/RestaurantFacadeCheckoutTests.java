@@ -1,9 +1,11 @@
 package com.group4bistro.facade;
 
 import com.group4bistro.domain.checkout.Receipt;
+import com.group4bistro.domain.kitchen.Kitchen;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.persistence.InMemoryMenuRepository;
 import com.group4bistro.persistence.InMemoryOrderRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,6 +18,11 @@ public class RestaurantFacadeCheckoutTests {
 
     private final RestaurantFacade facade =
             new RestaurantFacade(new InMemoryMenuRepository(), new InMemoryOrderRepository());
+
+    @BeforeEach
+    public void startWithAnEmptyKitchen() {
+        Kitchen.getInstance().reset();
+    }
 
     /** Cheeseburger, lemonade and lava cake ($28.25), sent to the kitchen and moved on to SERVED. */
     private Order servedOrder() {

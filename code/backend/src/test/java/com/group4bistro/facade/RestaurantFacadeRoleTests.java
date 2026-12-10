@@ -35,7 +35,7 @@ public class RestaurantFacadeRoleTests {
         return facade.getKitchenQueue().stream().map(Order::getId).toList();
     }
 
-        @BeforeEach
+    @BeforeEach
     public void startWithAnEmptyKitchen() {
         Kitchen.getInstance().reset();
     }

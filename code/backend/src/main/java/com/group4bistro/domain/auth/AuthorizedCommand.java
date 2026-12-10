@@ -47,7 +47,7 @@ public class AuthorizedCommand implements OrderCommand {
         return wrapped.describe();
     }
 
-        @Override
+    @Override
     public Order getOrder() {
         return wrapped.getOrder();
     }
