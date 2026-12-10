@@ -83,14 +83,23 @@ public class OrderPatternDemo implements PatternDemo {
                 + facade.findOrder(placed.getId()).isPresent() + ".");
 
         System.out.println();
-        System.out.println("State: each status is its own class, and Order hands advance() and cancel() to it.");
+        System.out.println("State: each status is its own class, and Order hands advance(), cancel() and pay() to it.");
         System.out.println("  " + built.getId() + " starts as " + built.getState().getName());
-        for (int move = 0; move < 4; move++) {
+        for (int move = 0; move < 3; move++) {
             OrderState before = built.getState();
             built.advance();
             System.out.printf("  advance(): %-10s -> %-10s (decided by %s)%n",
                     before.getName(), built.getState().getName(), before.getClass().getSimpleName());
         }
+        try {
+            built.advance();
+        } catch (IllegalStateException e) {
+            System.out.println("State: ServedState refuses a plain advance. " + e.getMessage() + ".");
+        }
+        OrderState beforePay = built.getState();
+        built.pay();
+        System.out.printf("  pay():     %-10s -> %-10s (checkout calls this once the payment is approved)%n",
+                beforePay.getName(), built.getState().getName());
         try {
             built.advance();
         } catch (IllegalStateException e) {

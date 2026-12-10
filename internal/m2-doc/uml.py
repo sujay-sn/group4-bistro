@@ -166,7 +166,7 @@ def _order(c):
     c.cls(40, O + 32, 184, 84, "OrderBuilder",
           ["- table, customer, items", "+ forTable(), addItem()", "+ notes(), build(): Order"])
     c.cls(256, O + 32, 184, 84, "Order",
-          ["- id, table, items, notes", "- state: OrderState", "+ advance(), cancel()"])
+          ["- id, table, items, notes", "- state: OrderState", "+ advance(), cancel(), pay()"])
     c.cls(496, O + 32, 192, 68, "OrderItem \u00abinterface\u00bb",
           ["+ getDescription()", "+ getPrice()"])
     c.cls(280, O + 156, 176, 68, "BaseOrderItem", ["- menuItem: MenuItem", "+ getPrice()"])
@@ -192,7 +192,7 @@ def _order(c):
     c.path([(424, O + 290), (440, O + 290)], dash=DASH, arrow=True)
     # State
     c.cls(40, O + 156, 216, 68, "OrderState \u00abinterface\u00bb",
-          ["+ getName()", "+ advance(order), cancel(order)"])
+          ["+ getName()", "+ advance(), cancel(), pay()"])
     c.cls(40, O + 264, 216, 68, "Concrete states",
           ["Placed, Preparing, Ready,", "Served, Paid, Cancelled"])
     c.dia_v(272, O + 116, 1, False)

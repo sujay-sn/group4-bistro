@@ -121,13 +121,13 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 
 ### Open issues found in the Milestone 2 review
 
-- [ ] **Paid without paying:** `POST /api/orders/{orderId}/advance` moves a SERVED order to PAID for anyone signed in (the chef included), skipping checkout. Only checkout should be able to mark an order PAID. Touches Sakshi's State code and Thejashvi's checkout
-- [ ] **Waiter page refresh broken:** `GET /api/kitchen/queue` was removed in PR #8 when the live stream replaced it, but the waiter POS page still calls it (`getKitchenQueue` in `api/client.js`), so its order refresh fails. Either restore the endpoint or switch the waiter page to the stream; then update `code/README.md` and `api-contract.md` to match
+- [x] **Paid without paying:** `POST /api/orders/{orderId}/advance` moves a SERVED order to PAID for anyone signed in (the chef included), skipping checkout. Only checkout should be able to mark an order PAID. Touches Sakshi's State code and Thejashvi's checkout
+- [x] **Waiter page refresh broken:** `GET /api/kitchen/queue` was removed in PR #8 when the live stream replaced it, but the waiter POS page still calls it (`getKitchenQueue` in `api/client.js`), so its order refresh fails. Either restore the endpoint or switch the waiter page to the stream; then update `code/README.md` and `api-contract.md` to match
 
 ### Everyone
 
 - [x] Update your `PatternDemo` for the new pattern
-- [ ] Your sections in the Milestone 2 document: your third pattern with a code snippet, your Milestone 2 functionalities, your changes since Milestone 1, and your contributions cell. In `internal/m2-doc/build_m2_pdf.py`, replace the `pending_note=...` for your pattern with your snippet, and replace the "To be added" text with yours; then run `python internal/m2-doc/build_m2_pdf.py` (writes `milestones/m2/Group4_Milestone2_Document.pdf`)
+- [x] Your sections in the Milestone 2 document: your third pattern with a code snippet, your Milestone 2 functionalities, your changes since Milestone 1, and your contributions cell. In `internal/m2-doc/build_m2_pdf.py`, replace the `pending_note=...` for your pattern with your snippet, and replace the "To be added" text with yours; then run `python internal/m2-doc/build_m2_pdf.py` (writes `milestones/m2/Group4_Milestone2_Document.pdf`)
 - [x] Keep owner names and team notes out of `code/` (it's what gets submitted)
 
 ### Suggested order

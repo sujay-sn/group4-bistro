@@ -24,7 +24,7 @@ def _entity(c, x, y, w, name, fields):
 
 
 def er_diagram(width_pt):
-    c = Canvas(0, 440)
+    c = Canvas(0, 470)
     c.text(24, 22, "H2 schema (dev profile), created from the JPA entities", size=15, bold=True)
 
     _entity(c, 24, 64, 310, "menu_category", [
@@ -49,6 +49,7 @@ def er_diagram(width_pt):
         ("", "table_number", "int"),
         ("", "customer_name", "string"),
         ("", "notes", "string"),
+        ("", "status", "string, e.g. PLACED"),
         ("", "placed_at", "timestamp"),
     ])
     _entity(c, 426, 300, 310, "order_line", [
@@ -83,5 +84,5 @@ def er_diagram(width_pt):
     c.text(589, 64 + item_h + 14, "1", color=INK)
     c.text(589, 296, "0..*", color=INK)
 
-    c.text(24, 436, "Arrows point from the \"one\" side to the \"many\" side.", size=10.5, color=QUIET)
+    c.text(24, 466, "Arrows point from the \"one\" side to the \"many\" side.", size=10.5, color=QUIET)
     return _finish(c, width_pt)

@@ -18,4 +18,7 @@ public interface OrderState {
 
     /** Cancels the order if this status allows it. */
     void cancel(Order order);
+
+    /** Marks the order paid. Only checkout calls this, and only a SERVED order allows it. */
+    void pay(Order order);
 }

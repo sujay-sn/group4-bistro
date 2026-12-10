@@ -10,11 +10,11 @@ import {
 } from '../api/client.js'
 
 // What the waiter's button says for each status: the move POST /advance makes next.
+// A served order has no button here: it becomes PAID only through checkout.
 const NEXT_STEP = {
   PLACED: 'Kitchen accepted',
   PREPARING: 'Mark ready',
   READY: 'Mark served',
-  SERVED: 'Mark paid',
 }
 
 function money(amount) {
@@ -276,6 +276,9 @@ export default function WaiterPage() {
                     >
                       {nextStep}
                     </button>
+                  )}
+                  {order.status === 'SERVED' && (
+                    <span className="muted small">Ready for checkout</span>
                   )}
                 </div>
               </div>

@@ -695,9 +695,46 @@ public class RestaurantFacade {
 """)
     story += pattern(
         "State: the order lifecycle", "`OrderState` and its state classes in `domain/order`",
-        "Each order status is its own class implementing `OrderState`, and `Order` delegates `advance()` and "
-        "`cancel()` to its current state, which rejects moves that make no sense.",
-        pending_note="To be added by Sakshi: description of the final states and a code snippet.")
+        "Each order status is a class implementing `OrderState`: Placed, Preparing, Ready, Served, Paid, and "
+        "Cancelled. `Order` holds its current state and hands `advance()`, `cancel()`, and `pay()` to it, so "
+        "the lifecycle rules live in the state classes instead of if-else blocks on a status field. A state "
+        "refuses a move that makes no sense: a served order can no longer be cancelled, and it becomes Paid "
+        "only through checkout's `pay()`, never by a plain advance. The status is stored with the order and "
+        "restored as the right state class when the order is read back.",
+        """
+public interface OrderState {
+    String getName();
+    void advance(Order order);
+    void cancel(Order order);
+    void pay(Order order);    // only a SERVED order allows it
+}
+
+public class ServedState implements OrderState {
+    @Override
+    public void advance(Order order) {
+        throw new IllegalStateException("A SERVED order becomes PAID only through checkout");
+    }
+
+    @Override
+    public void cancel(Order order) {
+        throw new IllegalStateException("Cannot cancel an order that has already been SERVED");
+    }
+
+    @Override
+    public void pay(Order order) {
+        order.transitionTo(new PaidState());
+    }
+}
+
+// Order has no if-else on its status: it hands every move to its current state
+public void advance() {
+    state.advance(this);
+}
+
+public void pay() {
+    state.pay(this);
+}
+""")
     story += pattern(
         "Singleton: one kitchen", "`Kitchen` in `domain/kitchen`",
         "A restaurant has one kitchen, so every part of the app must share the same queue, history, and "
@@ -826,6 +863,15 @@ public class TakeoutCheckout extends CheckoutProcess {
         ["Functionality", "How to see it"],
         ["Orders and the menu are stored in an H2 database and read back with identical decorated items and totals",
          "`POST /api/orders`, then `GET /api/orders/{orderId}`; `mvnw test` (database tests)"],
+        ["Orders move through Placed, Preparing, Ready, Served, and Paid (or Cancelled); each status decides "
+         "which moves are allowed, and a served order becomes Paid only through checkout",
+         "React waiter and kitchen pages; `POST /api/orders/{orderId}/advance` (409 with a reason for a move "
+         "that isn't allowed); startup console demo, orders section"],
+        ["Waiter POS page: pick a table, add dishes with add-ons and a running total, place the order, send it "
+         "to the kitchen, and follow its status",
+         "React waiter page; `GET /api/orders/add-ons`"],
+        ["Order status is stored in the database and restored as the right state",
+         "`mvnw test` (order state database tests)"],
         ["Send a placed order to the kitchen by its order id",
          "`POST /api/kitchen/orders/{orderId}/send` (404 for an unknown order, 409 with a reason if it is "
          "already in the kitchen or no longer PLACED)"],
@@ -849,8 +895,6 @@ public class TakeoutCheckout extends CheckoutProcess {
          "refused command changes nothing",
          "`POST /api/kitchen/orders/{orderId}/cancel` signed in as a waiter returns 403; startup console demo"],
     ], [CONTENT_W * 0.55, CONTENT_W * 0.45]))
-    story.append(Spacer(1, 6))
-    story += pending("To be added by Sakshi: rows for the order states and the waiter POS page.")
     story.append(Spacer(1, 10))
 
     # Changes since Milestone 1 (new)
@@ -888,10 +932,21 @@ public class TakeoutCheckout extends CheckoutProcess {
          "Live kitchen updates, delivered through the existing Observer pattern"],
         ["The kitchen demo places real orders through the facade instead of building them by hand",
          "Hand-built order items cannot be stored in the database"],
+        ["`Order` holds an `OrderState`; `advance()`, `cancel()`, and `pay()` delegate to it; every order "
+         "response includes `status`",
+         "State pattern: each status decides which moves are allowed"],
+        ["New endpoints `POST /api/orders/{orderId}/advance` and `GET /api/orders/add-ons`",
+         "The waiter and kitchen pages move orders along, and the waiter page lists add-ons with their prices"],
+        ["Order status stored in a new `orders.status` column and restored as the matching state class",
+         "Orders keep their status across reads from the database"],
+        ["The placeholder waiter tab became the waiter POS page", "Staff build and track orders in the browser"],
+        ["A served order no longer advances to Paid; checkout moves it with the new `pay()` step, and the "
+         "waiter page's \"Mark paid\" button became a \"Ready for checkout\" note",
+         "Found in review: an order could be marked Paid without any payment being taken"],
+        ["`GET /api/kitchen/queue` restored next to the live stream",
+         "Found in review: the waiter page reads the queue from it, and its refresh failed without it"],
     ], [CONTENT_W * 0.58, CONTENT_W * 0.42]))
     story.append(Spacer(1, 6))
-    story += pending("To be added by Sakshi: the changes from the order states and the waiter POS page "
-                     "(taken from `docs/CHANGELOG.md`).")
     story.append(Spacer(1, 10))
 
     # Planned for the Final Submission (replaces "planned for Milestone 2")
@@ -920,7 +975,9 @@ public class TakeoutCheckout extends CheckoutProcess {
         ["Sakshi Deelip Sawant",
          "Builder and Decorator (order subsystem with `OrderBuilder` and add-on decorators); order REST API; "
          "order demo; Builder and Decorator sections.",
-         "To be added."],
+         "State: a class per order status with `Order` delegating to its current state, the advance endpoint, "
+         "status in every order response, and order status stored in the database; the waiter POS page and "
+         "the add-ons endpoint; tests for every transition and for the stored status."],
         ["Ganesh Kishor Shetty",
          "Command and Observer (send, cancel, and undo commands; kitchen display and waiter notifier); "
          "kitchen demo; problem statement and functionality sections; Command and Observer sections.",

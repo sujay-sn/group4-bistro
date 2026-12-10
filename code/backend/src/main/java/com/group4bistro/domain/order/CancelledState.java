@@ -22,4 +22,9 @@ public class CancelledState implements OrderState {
     public void cancel(Order order) {
         throw new IllegalStateException("Cannot cancel an order that is already CANCELLED");
     }
+
+    @Override
+    public void pay(Order order) {
+        throw new IllegalStateException("Cannot pay for a CANCELLED order");
+    }
 }
