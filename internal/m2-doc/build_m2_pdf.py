@@ -476,6 +476,7 @@ public abstract class AddOnDecorator implements OrderItem {
 }
 
 public class ExtraCheese extends AddOnDecorator {
+    public static final String LABEL = "Extra Cheese";
     public static final double PRICE = 1.50;
 
     public ExtraCheese(OrderItem wrapped) {
@@ -484,7 +485,7 @@ public class ExtraCheese extends AddOnDecorator {
 
     @Override
     public String getDescription() {
-        return getWrapped().getDescription() + " + Extra Cheese";
+        return getWrapped().getDescription() + " + " + LABEL;
     }
 
     @Override
@@ -605,9 +606,10 @@ pricingStrategies.put("REGULAR", new RegularPricing());
 pricingStrategies.put("HAPPY_HOUR", new HappyHourPricing());
 pricingStrategies.put("STUDENT", new StudentDiscountPricing());
 
-PricingStrategy strategy = pricingStrategies.get(pricingStrategyKey.toUpperCase());
-double subtotal = order.getSubtotal();
-double amountDue = strategy.apply(subtotal);
+PricingStrategy strategy = lookUp(pricingStrategies, pricingStrategyKey, "pricing strategy");
+
+// The checkout template method then applies whichever strategy was picked
+double afterPricing = roundToCents(pricing.apply(subtotal));
 """)
     story += pattern(
         "Adapter: legacy payment terminal", "`PaymentProcessor`, `PosTerminalAdapter`, `LegacyPosTerminal` in `domain/payment`",
@@ -793,7 +795,7 @@ public abstract class CheckoutProcess {
         double amountDue = roundToCents(afterPricing + charge);
         PaymentResult payment = paymentProcessor.pay(order.getId(), amountDue);
         if (payment.success()) {
-            order.advance();                        // SERVED to PAID
+            order.pay();                            // SERVED to PAID
         }
         return new Receipt(order.getId(), getOrderTypeName(), subtotal, pricing.getName(),
                 afterPricing, getChargeDescription(), charge, amountDue, payment,
