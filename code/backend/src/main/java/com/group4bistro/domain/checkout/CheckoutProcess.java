@@ -44,7 +44,7 @@ public abstract class CheckoutProcess {
         double amountDue = roundToCents(afterPricing + charge);
         PaymentResult payment = paymentProcessor.pay(order.getId(), amountDue);
         if (payment.success()) {
-            order.advance();
+            order.pay();
         }
         return new Receipt(order.getId(), getOrderTypeName(), subtotal, pricing.getName(), afterPricing,
                 getChargeDescription(), charge, amountDue, payment, order.getState().getName());

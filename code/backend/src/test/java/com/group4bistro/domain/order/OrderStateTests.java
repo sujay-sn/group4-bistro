@@ -26,6 +26,12 @@ public class OrderStateTests {
         return order;
     }
 
+    private Order paidOrder() {
+        Order order = orderAdvancedTimes(3);
+        order.pay();
+        return order;
+    }
+
     @Test
     public void newOrderStartsPlaced() {
         assertInstanceOf(PlacedState.class, newOrder().getState());
@@ -35,10 +41,34 @@ public class OrderStateTests {
     @Test
     public void advanceWalksTheWholeLifecycle() {
         Order order = newOrder();
-        for (String expected : List.of("PREPARING", "READY", "SERVED", "PAID")) {
+        for (String expected : List.of("PREPARING", "READY", "SERVED")) {
             order.advance();
             assertEquals(expected, order.getState().getName());
         }
+        order.pay();
+        assertEquals("PAID", order.getState().getName());
+    }
+
+    @Test
+    public void servedOrderCannotAdvanceToPaid() {
+        Order order = orderAdvancedTimes(3);
+        IllegalStateException e = assertThrows(IllegalStateException.class, order::advance);
+        assertEquals("A SERVED order becomes PAID only through checkout", e.getMessage());
+        assertInstanceOf(ServedState.class, order.getState());
+    }
+
+    @Test
+    public void payIsRefusedUntilTheOrderIsServed() {
+        for (int moves = 0; moves <= 2; moves++) {
+            Order order = orderAdvancedTimes(moves);
+            String before = order.getState().getName();
+            assertThrows(IllegalStateException.class, order::pay);
+            assertEquals(before, order.getState().getName());
+        }
+        Order cancelled = newOrder();
+        cancelled.cancel();
+        assertThrows(IllegalStateException.class, cancelled::pay);
+        assertInstanceOf(CancelledState.class, cancelled.getState());
     }
 
     @Test
@@ -52,8 +82,7 @@ public class OrderStateTests {
 
     @Test
     public void cancelIsRefusedOnceServedOrPaid() {
-        for (int moves = 3; moves <= 4; moves++) {
-            Order order = orderAdvancedTimes(moves);
+        for (Order order : List.of(orderAdvancedTimes(3), paidOrder())) {
             String before = order.getState().getName();
             assertThrows(IllegalStateException.class, order::cancel);
             assertEquals(before, order.getState().getName());
@@ -61,10 +90,11 @@ public class OrderStateTests {
     }
 
     @Test
-    public void paidOrderCannotAdvance() {
-        Order order = orderAdvancedTimes(4);
+    public void paidOrderCannotAdvanceOrBePaidAgain() {
+        Order order = paidOrder();
         IllegalStateException e = assertThrows(IllegalStateException.class, order::advance);
         assertEquals("Cannot advance an order that is already PAID", e.getMessage());
+        assertThrows(IllegalStateException.class, order::pay);
         assertInstanceOf(PaidState.class, order.getState());
     }
 

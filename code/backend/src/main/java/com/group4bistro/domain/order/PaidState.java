@@ -21,4 +21,9 @@ public class PaidState implements OrderState {
     public void cancel(Order order) {
         throw new IllegalStateException("Cannot cancel an order that is already PAID");
     }
+
+    @Override
+    public void pay(Order order) {
+        throw new IllegalStateException("Order is already PAID");
+    }
 }

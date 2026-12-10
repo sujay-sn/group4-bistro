@@ -82,7 +82,7 @@ Everything except the menu and `/api/auth` needs a signed-in user (401 otherwise
 | POST | `/api/orders` | Place an order for a table, with add-ons (`EXTRA_CHEESE`, `MAKE_IT_COMBO`, `EXTRA_SPICY`); 201 with the order, 400 for bad input |
 | GET | `/api/orders/{orderId}` | One order, e.g. `/api/orders/ORD-1001`; 404 if not found |
 | GET | `/api/orders/add-ons` | The add-ons with their codes and prices |
-| POST | `/api/orders/{orderId}/advance` | Move an order to its next status; 404 for an unknown order, 409 with a reason when its current status doesn't allow the move (for example, before it has been sent to the kitchen) |
+| POST | `/api/orders/{orderId}/advance` | Move an order to its next status, up to SERVED (a served order becomes PAID only through checkout); 404 for an unknown order, 409 with a reason when its current status doesn't allow the move (for example, before it has been sent to the kitchen) |
 | GET | `/api/kitchen/queue` | Orders currently in the kitchen |
 | GET | `/api/kitchen/stream` | Live kitchen updates as Server-Sent Events; the first event carries the current queue |
 | POST | `/api/kitchen/orders/{orderId}/send` | Send a placed order to the kitchen; 404 if the order doesn't exist, 409 with a reason if it's already in the kitchen or no longer placed |

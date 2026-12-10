@@ -16,8 +16,7 @@ import com.group4bistro.facade.RestaurantFacade;
  * Kitchen endpoints. Thin by design: translate HTTP to facade calls and back.
  *
  * Every endpoint returns the kitchen queue, so the caller always sees the
- * result of what it just did. POST /api/kitchen/orders/{orderId}/send follows
- * once orders can be looked up by id.
+ * result of what it just did.
  */
 @RestController
 @RequestMapping("/api/kitchen")
@@ -39,6 +38,12 @@ public class KitchenController {
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream() {
         return eventStream.subscribe();
+    }
+
+    /** GET /api/kitchen/queue returns the orders in the kitchen as one snapshot. */
+    @GetMapping("/queue")
+    public KitchenQueueResponse getQueue() {
+        return KitchenMapper.toResponse(facade.getKitchenQueue());
     }
 
     /**

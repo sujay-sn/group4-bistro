@@ -68,6 +68,11 @@ public class Order {
         state.cancel(this);
     }
 
+    /** Marks the order paid; the current state decides whether that is allowed. */
+    public void pay() {
+        state.pay(this);
+    }
+
     /** Called by the state classes to switch to the state that comes next. */
     public void transitionTo(OrderState next) {
         if (next == null) {

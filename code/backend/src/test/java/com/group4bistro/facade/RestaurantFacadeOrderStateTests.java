@@ -31,10 +31,11 @@ public class RestaurantFacadeOrderStateTests {
     public void advanceMovesASentOrderThroughItsStatuses() {
         Order order = placeLemonade();
         facade.sendToKitchen(order.getId());
-        for (String expected : List.of("PREPARING", "READY", "SERVED", "PAID")) {
+        for (String expected : List.of("PREPARING", "READY", "SERVED")) {
             assertEquals(expected, facade.advanceOrder(order.getId()).orElseThrow().getState().getName());
         }
         assertThrows(IllegalStateException.class, () -> facade.advanceOrder(order.getId()));
+        assertEquals("SERVED", facade.findOrder(order.getId()).orElseThrow().getState().getName());
     }
 
     @Test

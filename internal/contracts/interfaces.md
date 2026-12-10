@@ -21,6 +21,7 @@ public interface OrderState {
     String getName();
     void advance(Order order);
     void cancel(Order order);
+    void pay(Order order);   // only a SERVED order allows it; checkout calls it
 }
 ```
 

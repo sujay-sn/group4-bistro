@@ -22,4 +22,9 @@ public class PreparingState implements OrderState {
     public void cancel(Order order) {
         order.transitionTo(new CancelledState());
     }
+
+    @Override
+    public void pay(Order order) {
+        throw new IllegalStateException("Cannot pay for an order that is still PREPARING; it must be SERVED first");
+    }
 }
