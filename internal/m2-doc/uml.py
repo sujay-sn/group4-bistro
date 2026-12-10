@@ -105,11 +105,11 @@ def _header(c):
     c.line(24, 72, 364, 72, color=ACCENT, sw=0.9)
     c.text(194, 63, "RestaurantFacade  \u00abFacade\u00bb", size=13, bold=True, anchor="middle")
     c.text(36, 88, "- menuRepository, orderRepository")
-    c.text(36, 104, "- kitchen, kitchenDisplay, waiterNotifier")
-    c.text(36, 120, "- pricingStrategies, paymentProcessor")
-    c.text(36, 136, "+ getMenu(), findMenuItem(), placeOrder(), findOrder()")
+    c.text(36, 104, "- kitchen = Kitchen.getInstance(), observers")
+    c.text(36, 120, "- pricingStrategies, paymentProcessor, checkouts")
+    c.text(36, 136, "+ getMenu(), placeOrder(), findOrder(), advanceOrder()")
     c.text(36, 152, "+ sendToKitchen(), cancelOrder(), undoLastCommand()")
-    c.text(36, 168, "+ getPricingStrategies(), checkout()")
+    c.text(36, 168, "+ checkout(orderId, orderType, pricingStrategy)")
     # notation key
     c.rect(388, 44, 316, 132, stroke=GRID, fill=WHITE, sw=0.9)
     c.line(388, 72, 704, 72, color=GRID, sw=0.9)
@@ -128,8 +128,6 @@ def _header(c):
     c.text(456, 136, "holds references (aggregation)")
     c.path([(404, 148), (444, 148)], dash=DASH, arrow=True)
     c.text(456, 152, "uses or creates")
-    c.rect(404, 159, 40, 12, fill=WHITE, rx=3, dash=DASH)
-    c.text(456, 168, "planned for Milestone 2")
 
 
 def _menu(c):
@@ -164,11 +162,11 @@ def _menu(c):
 
 
 def _order(c):
-    c.pkg(O, O_H, "order: Builder, Decorator (State in Milestone 2)")
+    c.pkg(O, O_H, "order: Builder, Decorator, State")
     c.cls(40, O + 32, 184, 84, "OrderBuilder",
           ["- table, customer, items", "+ forTable(), addItem()", "+ notes(), build(): Order"])
     c.cls(256, O + 32, 184, 84, "Order",
-          ["- id, tableNumber, notes", "- items: List<OrderItem>", "+ getSubtotal()"])
+          ["- id, table, items, notes", "- state: OrderState", "+ advance(), cancel()"])
     c.cls(496, O + 32, 192, 68, "OrderItem \u00abinterface\u00bb",
           ["+ getDescription()", "+ getPrice()"])
     c.cls(280, O + 156, 176, 68, "BaseOrderItem", ["- menuItem: MenuItem", "+ getPrice()"])
@@ -194,9 +192,9 @@ def _order(c):
     c.path([(424, O + 290), (440, O + 290)], dash=DASH, arrow=True)
     # State
     c.cls(40, O + 156, 216, 68, "OrderState \u00abinterface\u00bb",
-          ["+ getName()", "+ advance(order), cancel(order)"], planned=True)
+          ["+ getName()", "+ advance(order), cancel(order)"])
     c.cls(40, O + 264, 216, 68, "Concrete states",
-          ["Placed, Preparing, Ready,", "Served, Paid, Cancelled"], planned=True)
+          ["Placed, Preparing, Ready,", "Served, Paid, Cancelled"])
     c.dia_v(272, O + 116, 1, False)
     c.path([(272, O + 128), (272, O + 140), (148, O + 140), (148, O + 156)], arrow=True)
     c.text(210, O + 134, "current state", anchor="middle", color=QUIET)
@@ -205,18 +203,18 @@ def _order(c):
 
 
 def _kitchen(c):
-    c.pkg(K, K_H, "kitchen: Command, Observer (Singleton in Milestone 2)")
-    c.cls(232, K + 32, 296, 132, "Kitchen",
-          ["- pending, history: OrderCommand", "- tickets: List<Order>",
-           "- observers: List<OrderObserver>", "+ submit(), runPending(), execute(), undoLast()",
-           "+ attach(), detach(), notifyObservers()", "+ getInstance(): Singleton in M2"])
+    c.pkg(K, K_H, "kitchen: Command, Observer, Singleton")
+    c.cls(232, K + 32, 296, 132, "Kitchen \u00abSingleton\u00bb",
+          ["- INSTANCE: Kitchen (static)", "- pending, history: OrderCommand",
+           "- tickets, observers", "+ getInstance(), submit(), execute(), undoLast()",
+           "+ attach(), detach(), notifyObservers()", "+ orderStatusChanged(order)"])
     c.cls(40, K + 204, 208, 68, "OrderCommand \u00abinterface\u00bb",
           ["+ execute(), undo()", "+ describe()"])
     c.cls(472, K + 204, 216, 52, "OrderObserver \u00abinterface\u00bb",
           ["+ update(order, OrderEvent)"])
     c.cls(40, K + 312, 208, 68, "Concrete commands",
           ["SendToKitchenCommand", "CancelOrderCommand"])
-    c.cls(472, K + 312, 216, 68, "Concrete observers", ["KitchenDisplay", "WaiterNotifier"])
+    c.cls(472, K + 312, 216, 68, "Concrete observers", ["KitchenDisplay, WaiterNotifier", "KitchenEventStream (live SSE)"])
     c.dia_v(300, K + 164, 1, False)
     c.path([(300, K + 176), (300, K + 188), (144, K + 188), (144, K + 204)], arrow=True)
     c.text(214, K + 182, "queues 0..*", anchor="middle", color=QUIET)
@@ -225,16 +223,20 @@ def _kitchen(c):
     c.text(548, K + 182, "notifies 0..*", anchor="middle", color=QUIET)
     c.tri_up(144, K + 272)
     c.path([(144, K + 284), (144, K + 312)], dash=DASH)
+    # AuthorizedCommand: a decorator around any OrderCommand that checks the staff role first
+    c.cls(264, K + 312, 192, 68, "AuthorizedCommand",
+          ["- wrapped: OrderCommand", "- allowedRoles: StaffRole"])
+    c.path([(360, K + 312), (360, K + 296), (144, K + 296)], dash=DASH)
     c.tri_up(580, K + 256)
     c.path([(580, K + 268), (580, K + 312)], dash=DASH)
 
 
 def _payment(c):
-    c.pkg(P, P_H, "pricing, payment, checkout: Strategy, Adapter (Template Method in Milestone 2)")
+    c.pkg(P, P_H, "pricing, payment, checkout: Strategy, Adapter, Template Method")
     c.cls(200, P + 32, 272, 84, "CheckoutProcess \u00ababstract\u00bb",
           ["- payment: PaymentProcessor", "+ checkout(order, pricing): Receipt",
-           "+ orderTypeCharge(amount): double"], planned=True)
-    c.cls(528, P + 32, 160, 68, "Concrete checkouts", ["DineInCheckout", "TakeoutCheckout"], planned=True)
+           "+ orderTypeCharge(amount): double"])
+    c.cls(528, P + 32, 160, 68, "Concrete checkouts", ["DineInCheckout", "TakeoutCheckout"])
     c.path([(528, P + 66), (484, P + 66)])
     c.tri_left(472, P + 66)
     c.cls(40, P + 156, 240, 68, "PricingStrategy \u00abinterface\u00bb",
