@@ -114,6 +114,7 @@ erDiagram
         int table_number
         string customer_name
         string notes
+        string status "state name, e.g. PLACED"
         timestamp placed_at
     }
     ORDER_LINE {
@@ -131,7 +132,7 @@ How the tables map back to the patterns:
 - **Factory Method:** `menu_item.item_type` picks the factory that recreates each dish when the menu is loaded.
 - **Decorator:** an order line keeps the dish id plus its add-on codes, innermost first. `OrderEntityMapper` wraps the dish in the same decorators again, so descriptions and prices come back identical.
 
-`order_line.order_id` is a real foreign key. The other references (`parent_id`, `category_id`, `menu_item_id`) are stored ids that the mappers resolve, without database constraints. Order lines store the dish id rather than a price, so an order's prices follow the current menu. Milestone 2 adds an order `status` column when the State pattern lands.
+`order_line.order_id` is a real foreign key. The other references (`parent_id`, `category_id`, `menu_item_id`) are stored ids that the mappers resolve, without database constraints. Order lines store the dish id rather than a price, so an order's prices follow the current menu. `orders.status` stores the name of the order's current state, which is restored as the matching state class when the order is read back.
 
 ## Rules that keep the design readable
 
