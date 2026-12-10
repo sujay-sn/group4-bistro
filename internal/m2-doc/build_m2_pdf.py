@@ -868,8 +868,9 @@ public class TakeoutCheckout extends CheckoutProcess {
          "React waiter and kitchen pages; `POST /api/orders/{orderId}/advance` (409 with a reason for a move "
          "that isn't allowed); startup console demo, orders section"],
         ["Waiter POS page: pick a table, add dishes with add-ons and a running total, place the order, send it "
-         "to the kitchen, and follow its status",
-         "React waiter page; `GET /api/orders/add-ons`"],
+         "to the kitchen, and follow its status. Every open order stays listed, also after leaving the page or "
+         "reloading, and updates live when the kitchen changes it",
+         "React waiter page; `GET /api/orders` (open orders), `GET /api/orders/add-ons`"],
         ["Order status is stored in the database and restored as the right state",
          "`mvnw test` (order state database tests)"],
         ["Send a placed order to the kitchen by its order id",
@@ -943,6 +944,10 @@ public class TakeoutCheckout extends CheckoutProcess {
         ["A served order no longer advances to Paid; checkout moves it with the new `pay()` step, and the "
          "waiter page's \"Mark paid\" button became a \"Ready for checkout\" note",
          "Found in review: an order could be marked Paid without any payment being taken"],
+        ["New `GET /api/orders` lists the open orders; the waiter page loads them when it opens and refreshes "
+         "them on every live kitchen event",
+         "Found in testing: the waiter page only remembered orders placed in that visit, so a ready order could "
+         "not be served after switching pages or signing in again"],
         ["`GET /api/kitchen/queue` restored next to the live stream",
          "Found in review: the waiter page reads the queue from it, and its refresh failed without it"],
     ], [CONTENT_W * 0.58, CONTENT_W * 0.42]))

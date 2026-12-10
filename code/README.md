@@ -80,6 +80,7 @@ Everything except the menu and `/api/auth` needs a signed-in user (401 otherwise
 | GET | `/api/menu` | Full menu as a tree of categories and items |
 | GET | `/api/menu/items/{itemId}` | One menu item, e.g. `/api/menu/items/M204`; 404 if not found |
 | POST | `/api/orders` | Place an order for a table, with add-ons (`EXTRA_CHEESE`, `MAKE_IT_COMBO`, `EXTRA_SPICY`); 201 with the order, 400 for bad input |
+| GET | `/api/orders` | Every order still in progress (not PAID or CANCELLED), oldest first |
 | GET | `/api/orders/{orderId}` | One order, e.g. `/api/orders/ORD-1001`; 404 if not found |
 | GET | `/api/orders/add-ons` | The add-ons with their codes and prices |
 | POST | `/api/orders/{orderId}/advance` | Move an order to its next status, up to SERVED (a served order becomes PAID only through checkout); 404 for an unknown order, 409 with a reason when its current status doesn't allow the move (for example, before it has been sent to the kitchen) |

@@ -29,9 +29,11 @@ import com.group4bistro.domain.menu.MenuCategory;
 import com.group4bistro.domain.menu.MenuItem;
 import com.group4bistro.domain.order.AddOn;
 import com.group4bistro.domain.order.BaseOrderItem;
+import com.group4bistro.domain.order.CancelledState;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.domain.order.OrderBuilder;
 import com.group4bistro.domain.order.OrderItem;
+import com.group4bistro.domain.order.PaidState;
 import com.group4bistro.domain.order.PlacedState;
 import com.group4bistro.domain.payment.LegacyPosTerminal;
 import com.group4bistro.domain.payment.PaymentProcessor;
@@ -129,6 +131,14 @@ public class RestaurantFacade {
     /** Finds a placed order by its id, e.g. "ORD-1001". */
     public Optional<Order> findOrder(String orderId) {
         return orderRepository.findById(orderId);
+    }
+
+    /** Orders still in progress (neither PAID nor CANCELLED), oldest first. */
+    public List<Order> getOpenOrders() {
+        return orderRepository.findAll().stream()
+                .filter(order -> !(order.getState() instanceof PaidState)
+                        && !(order.getState() instanceof CancelledState))
+                .toList();
     }
 
     /**

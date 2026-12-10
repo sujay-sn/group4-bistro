@@ -124,6 +124,8 @@ Each member adds their third pattern, plus the bulk of the full-stack work: data
 - [x] **Paid without paying:** `POST /api/orders/{orderId}/advance` moves a SERVED order to PAID for anyone signed in (the chef included), skipping checkout. Only checkout should be able to mark an order PAID. Touches Sakshi's State code and Thejashvi's checkout
 - [x] **Waiter page refresh broken:** `GET /api/kitchen/queue` was removed in PR #8 when the live stream replaced it, but the waiter POS page still calls it (`getKitchenQueue` in `api/client.js`), so its order refresh fails. Either restore the endpoint or switch the waiter page to the stream; then update `code/README.md` and `api-contract.md` to match
 
+- [x] **Waiter page lost its orders:** the page only remembered orders placed in that visit, so after switching tabs or signing in as someone else a READY order could not be served, and it never refreshed by itself. Fixed with `GET /api/orders` (open orders) loaded when the page opens and refreshed on every live kitchen event
+
 ### Everyone
 
 - [x] Update your `PatternDemo` for the new pattern

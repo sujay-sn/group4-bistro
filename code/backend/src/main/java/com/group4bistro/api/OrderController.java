@@ -38,6 +38,12 @@ public class OrderController {
         }
     }
 
+    /** GET /api/orders lists the orders still in progress (not PAID or CANCELLED), oldest first. */
+    @GetMapping
+    public List<OrderResponse> getOpenOrders() {
+        return facade.getOpenOrders().stream().map(OrderMapper::toResponse).toList();
+    }
+
     /** GET /api/orders/add-ons lists the add-ons with their codes and prices. */
     @GetMapping("/add-ons")
     public List<AddOnResponse> getAddOns() {
