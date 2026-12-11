@@ -17,7 +17,8 @@ A restaurant ordering system built to show object-oriented design patterns worki
 
 - Backend: Java 21, Spring Boot 4.1 (Spring Web MVC), Maven (wrapper included)
 - Frontend: React 19, Vite 8
-- Storage: in memory for Milestone 1; a database is planned for Milestone 2
+- Storage: H2 database running inside the app, through Spring Data JPA. It runs in memory, so every start begins with a fresh, reseeded menu, and nothing needs installing
+- Security: Spring Security session sign-in with staff roles (demo accounts below)
 
 ## Prerequisites
 
@@ -49,6 +50,16 @@ npm run dev
 
 Open http://localhost:5173. The frontend forwards `/api` requests to the backend, so start the backend first.
 
+**Signing in**
+
+The menu is open to everyone; everything else needs a staff sign-in (use **Sign in** at the top right). Demo accounts:
+
+| Username | Password | Can |
+|---|---|---|
+| `waiter` | `waiter123` | Take orders, send them to the kitchen, check out |
+| `chef` | `chef123` | Cancel and undo kitchen orders |
+| `manager` | `manager123` | Everything |
+
 **Tests**
 
 ```bash
@@ -57,23 +68,40 @@ cd backend
 mvnw.cmd test                 # Windows
 ```
 
-## API (Milestone 1)
+## API
+
+Everything except the menu and `/api/auth` needs a signed-in user (401 otherwise).
 
 | Method | Path | Description |
 |---|---|---|
+| POST | `/api/auth/login` | Sign in with `{"username":"waiter","password":"waiter123"}`; sets a session cookie; 401 for a wrong password |
+| POST | `/api/auth/logout` | Sign out |
+| GET | `/api/auth/me` | The signed-in staff member and role; 401 if nobody is signed in |
 | GET | `/api/menu` | Full menu as a tree of categories and items |
 | GET | `/api/menu/items/{itemId}` | One menu item, e.g. `/api/menu/items/M204`; 404 if not found |
 | POST | `/api/orders` | Place an order for a table, with add-ons (`EXTRA_CHEESE`, `MAKE_IT_COMBO`, `EXTRA_SPICY`); 201 with the order, 400 for bad input |
+| GET | `/api/orders` | Every order still in progress (not PAID or CANCELLED), oldest first |
 | GET | `/api/orders/{orderId}` | One order, e.g. `/api/orders/ORD-1001`; 404 if not found |
+| GET | `/api/orders/add-ons` | The add-ons with their codes and prices |
+| POST | `/api/orders/{orderId}/advance` | Move an order to its next status, up to SERVED (a served order becomes PAID only through checkout); 404 for an unknown order, 409 with a reason when its current status doesn't allow the move (for example, before it has been sent to the kitchen) |
 | GET | `/api/kitchen/queue` | Orders currently in the kitchen |
-| POST | `/api/kitchen/orders/{orderId}/cancel` | Cancel an order in the kitchen; 404 if it isn't there |
-| POST | `/api/kitchen/undo` | Undo the most recent kitchen command |
+| GET | `/api/kitchen/stream` | Live kitchen updates as Server-Sent Events; the first event carries the current queue |
+| POST | `/api/kitchen/orders/{orderId}/send` | Send a placed order to the kitchen; 404 if the order doesn't exist, 409 with a reason if it's already in the kitchen or no longer placed |
+| POST | `/api/kitchen/orders/{orderId}/cancel` | Cancel an order in the kitchen; 404 if it isn't there, 409 with a reason if its status doesn't allow a cancel |
+| POST | `/api/kitchen/undo` | Undo the most recent kitchen command; 409 with a reason if it can no longer be undone |
 | GET | `/api/pricing/strategies` | Available pricing strategies: regular, happy hour, student |
+| GET | `/api/checkout/order-types` | Order types at checkout: dine-in (10% service charge) and takeout (packaging fee) |
+| POST | `/api/checkout` | Check out a served order with `{"orderId":"ORD-1001","orderType":"DINE_IN","pricingStrategy":"HAPPY_HOUR"}`; returns the receipt and moves the order to PAID; 400 bad type or strategy, 404 unknown order, 409 not served yet. Waiter or manager only |
 
-Example order (macOS / Linux shell):
+Kitchen commands are checked by role: sending needs a waiter or manager, cancelling a chef or manager (403 otherwise).
+
+Example: sign in, then place an order (macOS / Linux shell; the cookie file keeps the session):
 
 ```bash
-curl -X POST http://localhost:8080/api/orders \
+curl -c cookies.txt -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" -d '{"username":"waiter","password":"waiter123"}'
+
+curl -b cookies.txt -X POST http://localhost:8080/api/orders \
   -H "Content-Type: application/json" \
   -d '{"tableNumber":5,"customerName":"Alex","items":[{"menuItemId":"M203","addOns":["EXTRA_CHEESE","MAKE_IT_COMBO"]}]}'
 ```
@@ -93,7 +121,7 @@ curl -X POST http://localhost:8080/api/orders \
 | Facade | `facade/RestaurantFacade` | 2 |
 | State | `domain/order` (order lifecycle) | 2 |
 | Singleton | `domain/kitchen` (`Kitchen`) | 2 |
-| Template Method | `domain/checkout` (dine-in and takeout checkout) | 2 |
+| Template Method | `domain/checkout`: `CheckoutProcess` with `DineInCheckout` and `TakeoutCheckout` | 2 |
 
 ## Project structure
 
@@ -103,8 +131,9 @@ backend/src/main/java/com/group4bistro/
   api/                 REST controllers and response objects
   facade/              RestaurantFacade, the single entry point
   domain/              all design patterns, plain Java with no Spring
-    menu/  order/  kitchen/  pricing/  payment/
-  persistence/         storage interfaces and implementations
+    menu/  order/  kitchen/  pricing/  payment/  checkout/  auth/
+  persistence/         storage interfaces, in-memory versions for tests, jpa/ (H2 database)
+  config/              sign-in and security rules
   demo/                startup console demo
 frontend/src/
   pages/  components/  api/

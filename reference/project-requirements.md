@@ -32,6 +32,27 @@ The zip holds two things:
 
 Before uploading: unzip on a clean machine and follow `code/README.md` exactly.
 
-## Milestone 2 and Final
+## Milestone 2 checklist
+
+One zip per team, uploaded by one member, named `Group4_Milestone2.zip`. Late or incorrectly submitted work loses 20 points. Most of the project should be working by this milestone.
+
+The zip holds two things:
+
+- [ ] **The Milestone 2 document, as a PDF**, building on the Milestone 1 document, with:
+    - [ ] Group number and name
+    - [ ] Project topic and name
+    - [ ] Tech stack
+    - [ ] Design patterns implemented in Milestone 2, with code snippets
+    - [ ] Functionalities implemented in Milestone 2
+    - [ ] Changes made since Milestone 1
+    - [ ] Functionalities planned for the Final Submission
+    - [ ] Team contributions: member name and what they did
+- [ ] **The source code** (the `code/` folder), updated with the Milestone 2 functionalities implemented and running, with an updated README covering build and run steps.
+
+Compared with Milestone 1, the list no longer names the problem statement or the UML/ER diagram, and adds "changes made since Milestone 1" and "functionalities planned for the Final Submission".
+
+Before uploading: unzip on a clean machine and follow `code/README.md` exactly.
+
+## Final
 
 Details not posted yet. Add them here when they are.

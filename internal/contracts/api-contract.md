@@ -2,6 +2,16 @@
 
 All endpoints are under `/api`. JSON in and out. Errors return a plain status code for now (400 for bad input, 404 for unknown ids). Change this file before changing an endpoint, and tell the team.
 
+## Sign-in (Thejashvi), Milestone 2
+
+Session login with Spring Security: a successful login sets a session cookie that signs every later request (same origin through the Vite proxy, so `fetch` sends it automatically). `GET /api/menu/**` and `/api/auth/**` are open to everyone; every other `/api` call needs a signed-in user (401 otherwise), and `/api/checkout/**` needs `WAITER` or `MANAGER` (403 otherwise).
+
+- `POST /api/auth/login` with `{ "username": "waiter", "password": "waiter123" }` returns `{ "username": "waiter", "role": "WAITER" }`, or 401 with `{ "error": "Wrong username or password" }`.
+- `POST /api/auth/logout` ends the session; 204.
+- `GET /api/auth/me` returns the signed-in staff member, or 401.
+
+Demo accounts (in memory): `waiter` / `waiter123`, `chef` / `chef123`, `manager` / `manager123`. Roles and kitchen commands: sending an order to the kitchen needs `WAITER` or `MANAGER`; cancelling needs `CHEF` or `MANAGER`; undo needs whichever roles may run the command being undone. A refused kitchen command returns 403 with `{ "error": "WAITER is not allowed to: Cancel order ORD-1001" }`.
+
 ## Menu (Sujay), done
 
 `GET /api/menu` returns the menu tree. Categories have `kind: "CATEGORY"`, `itemCount`, and `children`; items have `kind: "ITEM"` and `price`. Fields that don't apply are `null`.
@@ -57,32 +67,39 @@ Response `201 Created`:
 }
 ```
 
+`GET /api/orders/add-ons` lists the add-ons for the waiter screen: `[ { "code": "EXTRA_CHEESE", "label": "Extra Cheese", "price": 1.5 }, { "code": "MAKE_IT_COMBO", "label": "Combo", "price": 4.5 }, { "code": "EXTRA_SPICY", "label": "Extra Spicy", "price": 0.75 } ]`.
+
+`GET /api/orders` returns every order still in progress (not PAID or CANCELLED), oldest first, as a list of the same shape. The waiter page loads it whenever it opens and again on every kitchen stream event.
+
 `GET /api/orders/{orderId}` returns the same shape, or 404. In Milestone 2 both responses also carry `"status": "PLACED"` and so on.
 
-Milestone 2 (State): `POST /api/orders/{orderId}/advance` moves the order to its next state (PLACED, PREPARING, READY, SERVED, PAID) and returns the same shape. An invalid move returns 409 with `{ "error": "Cannot advance an order that is already PAID" }`. `CANCELLED` is reached only through the kitchen cancel command.
+Milestone 2 (State): `POST /api/orders/{orderId}/advance` moves the order to its next state (PLACED, PREPARING, READY, SERVED) and returns the same shape, now with `"status"`. PAID is reached only through `POST /api/checkout`; advancing a SERVED order returns 409 (`{ "error": "A SERVED order becomes PAID only through checkout" }`). PLACED to PREPARING means the kitchen accepted the order, so it needs the order to have been sent to the kitchen first. An invalid move returns 409 with an error message, e.g. `{ "error": "Cannot advance an order that is already PAID" }` or `{ "error": "Cannot accept order ORD-1004 before it has been sent to the kitchen" }`; an unknown id returns 404. Cancelling is allowed in PLACED, PREPARING and READY and refused once SERVED. `CANCELLED` is reached only through the kitchen cancel command.
 
-## Kitchen (Ganesh), optional in Milestone 1
+## Kitchen (Ganesh)
 
-- `POST /api/kitchen/orders/{orderId}/send` queues a `SendToKitchenCommand` and runs it. Returns the queue.
-- `POST /api/kitchen/orders/{orderId}/cancel` runs a `CancelOrderCommand`. Returns the queue.
+- `POST /api/kitchen/orders/{orderId}/send` queues a `SendToKitchenCommand` and runs it. Returns the queue; 404 if no order with that id was placed, 409 if it is already in the kitchen.
+- `POST /api/kitchen/orders/{orderId}/cancel` runs a `CancelOrderCommand`. Returns the queue; 404 if the order isn't in the kitchen.
 - `POST /api/kitchen/undo` undoes the last command. Returns the queue.
 - `GET /api/kitchen/queue` returns `{ "orders": [ { "orderId": "ORD-1001", "tableNumber": 5, "items": ["..."] } ] }`.
-- Milestone 2: `GET /api/kitchen/stream` (Server-Sent Events) pushes each `OrderEvent` live.
+- `GET /api/kitchen/stream` (Server-Sent Events, signed in) keeps the connection open and sends a `kitchen` event for every change: `{ "event": "SENT_TO_KITCHEN", "orderId": "ORD-1001", "tableNumber": 5, "status": "PLACED", "orders": [ ...the whole queue after the change... ] }`. `event` is an `OrderEvent` name, or `CONNECTED` for the first message, which has only `orders`.
 
-## Pricing, payment and checkout (Thejashvi), optional in Milestone 1
+## Pricing, payment and checkout (Thejashvi)
 
-- `GET /api/pricing/strategies` returns `[ { "key": "REGULAR", "name": "Regular price" }, { "key": "HAPPY_HOUR", "name": "Happy hour (20% off)" }, ... ]`.
-- `POST /api/checkout` with `{ "orderId": "ORD-1001", "orderType": "TAKEOUT", "pricingStrategy": "HAPPY_HOUR" }` returns the receipt below. In Milestone 1 `orderType` is optional and ignored; in Milestone 2 it is `DINE_IN` or `TAKEOUT` and picks the Template Method subclass; the charge amounts are Thejashvi's call (the 1.00 packaging fee is only an example).
+- `GET /api/pricing/strategies` returns `[ { "key": "REGULAR", "name": "Regular price" }, { "key": "HAPPY_HOUR", "name": "Happy hour (20% off)" }, { "key": "STUDENT", "name": "Student discount (10% off)" } ]`.
+- `GET /api/checkout/order-types` returns `[ { "key": "DINE_IN", "name": "Dine-in", "chargeDescription": "Service charge (10%)" }, { "key": "TAKEOUT", "name": "Takeout", "chargeDescription": "Packaging fee" } ]`.
+- `POST /api/checkout` with `{ "orderId": "ORD-1001", "orderType": "TAKEOUT", "pricingStrategy": "HAPPY_HOUR" }`. `orderType` (`DINE_IN` or `TAKEOUT`) picks the Template Method subclass and `pricingStrategy` the Strategy; both keys ignore case. Dine-in adds a 10% service charge on the amount after pricing; takeout adds a flat 1.00 packaging fee. The order must be `SERVED`: an approved payment moves it to `PAID`, a declined one leaves it `SERVED` (still a 200 with `payment.success: false`). Errors carry `{ "error": "..." }`: 400 for a missing `orderId` or an unknown order type or pricing strategy, 404 for an unknown order, 409 if the order is not served yet or is already paid.
 
 ```json
 {
   "orderId": "ORD-1001",
+  "orderType": "Takeout",
   "subtotal": 25.75,
   "pricingStrategy": "Happy hour (20% off)",
   "afterPricing": 20.6,
-  "orderType": "Takeout",
+  "chargeDescription": "Packaging fee",
   "orderTypeCharge": 1.0,
   "amountDue": 21.6,
+  "status": "PAID",
   "payment": { "success": true, "transactionId": "POS-48213", "message": "Approved" }
 }
 ```

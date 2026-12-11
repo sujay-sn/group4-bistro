@@ -5,6 +5,7 @@ package com.group4bistro.domain.order;
  */
 public class ExtraSpicy extends AddOnDecorator {
 
+    public static final String LABEL = "Extra Spicy";
     public static final double PRICE = 0.75;
 
     public ExtraSpicy(OrderItem wrapped) {
@@ -13,7 +14,7 @@ public class ExtraSpicy extends AddOnDecorator {
 
     @Override
     public String getDescription() {
-        return getWrapped().getDescription() + " + Extra Spicy";
+        return getWrapped().getDescription() + " + " + LABEL;
     }
 
     @Override

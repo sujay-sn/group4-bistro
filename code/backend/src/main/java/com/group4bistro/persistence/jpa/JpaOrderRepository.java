@@ -1,0 +1,59 @@
+package com.group4bistro.persistence.jpa;
+
+import com.group4bistro.domain.order.Order;
+import com.group4bistro.persistence.MenuRepository;
+import com.group4bistro.persistence.OrderRepository;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Database-backed order storage. Orders are saved as rows and rebuilt with
+ * their add-on decorators on every read, so each read returns a fresh Order
+ * object: any change to an order must be saved again to be kept.
+ *
+ * Marked @Primary so Spring uses it instead of InMemoryOrderRepository, which
+ * stays available for plain unit tests.
+ */
+@Repository
+@Primary
+public class JpaOrderRepository implements OrderRepository {
+
+    private final OrderJpaRepository rows;
+    private final MenuRepository menu;
+    private final OrderEntityMapper mapper = new OrderEntityMapper();
+
+    public JpaOrderRepository(OrderJpaRepository rows, MenuRepository menu) {
+        this.rows = rows;
+        this.menu = menu;
+    }
+
+    @Override
+    @Transactional
+    public Order save(Order order) {
+        OrderEntity row = rows.findById(order.getId())
+                .orElseGet(() -> new OrderEntity(order.getId(), Instant.now()));
+        row.update(order.getTableNumber(), order.getCustomerName(), order.getNotes(),
+                order.getState().getName(), mapper.toLines(order));
+        rows.save(row);
+        return order;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Order> findById(String orderId) {
+        return rows.findById(orderId).map(row -> mapper.toDomain(row, menu));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Order> findAll() {
+        return rows.findAllByOrderByPlacedAtAscIdAsc().stream()
+                .map(row -> mapper.toDomain(row, menu))
+                .toList();
+    }
+}

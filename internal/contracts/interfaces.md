@@ -21,10 +21,11 @@ public interface OrderState {
     String getName();
     void advance(Order order);
     void cancel(Order order);
+    void pay(Order order);   // only a SERVED order allows it; checkout calls it
 }
 ```
 
-`Order`: constructor `Order(String id, int tableNumber, String customerName, List<OrderItem> items, String notes)`, getters for each field, and `getSubtotal()`. Sakshi's `OrderBuilder` calls this constructor. In Milestone 2, Sakshi adds the current `OrderState` to `Order`, plus `getState()`, `advance()`, and `cancel()` that delegate to it. Ganesh and Thejashvi can create orders directly with the constructor for testing until the builder is in.
+`Order`: constructor `Order(String id, int tableNumber, String customerName, List<OrderItem> items, String notes)`, getters for each field, and `getSubtotal()`. Sakshi's `OrderBuilder` calls this constructor. Milestone 2 (State) adds `getState()`, `advance()` and `cancel()` (both delegate to the current state and throw `IllegalStateException` for a move it forbids), `transitionTo(OrderState)` (used by the state classes) and `restoreState(OrderState)`, which puts back a saved state without the transition rules: for undoing a kitchen cancel (save `getState()` before `cancel()`, restore it in `undo()`) and for rebuilding stored orders. `OrderStates.fromName("PREPARING")` turns a stored status name back into its state. New orders start as `PlacedState`. Ganesh and Thejashvi can create orders directly with the constructor for testing until the builder is in.
 
 ## Kitchen (Ganesh owns)
 
@@ -33,16 +34,17 @@ public interface OrderCommand {
     void execute();
     void undo();
     String describe();
+    Order getOrder();   // Milestone 2: the order it acts on, so the facade can save it
 }
 
 public interface OrderObserver {
     void update(Order order, OrderEvent event);
 }
 
-public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED, SEND_UNDONE, CANCEL_UNDONE }
+public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED, SEND_UNDONE, CANCEL_UNDONE, STATUS_CHANGED }
 ```
 
-In Milestone 2 `Kitchen` becomes a Singleton: everyone gets it through `Kitchen.getInstance()`, never `new`. Until then, only `RestaurantFacade` creates it.
+`Kitchen` is a Singleton: everyone gets it through `Kitchen.getInstance()`; the constructor is private. Tests call `Kitchen.getInstance().reset()` in `@BeforeEach` to start with an empty kitchen.
 
 ## Pricing (Thejashvi owns)
 
@@ -63,9 +65,42 @@ public interface PaymentProcessor {
 public record PaymentResult(boolean success, String transactionId, String message) { }
 ```
 
-## Checkout (Thejashvi owns, Template Method, Milestone 2)
+## Checkout (Thejashvi owns, Template Method, Milestone 2), implemented
 
-`CheckoutProcess` (abstract) has one `public final` method, `checkout(Order order, PricingStrategy pricing)`, that always runs the same steps in the same order and returns a receipt. `DineInCheckout` and `TakeoutCheckout` fill in only the steps that differ, such as the order-type charge and the receipt heading. It takes a `PaymentProcessor` in its constructor, so it uses the Adapter without knowing about the legacy terminal.
+```java
+public abstract class CheckoutProcess {
+    public CheckoutProcess(PaymentProcessor paymentProcessor);
+    public final Receipt checkout(Order order, PricingStrategy pricing);   // the template method
+    public abstract String getOrderTypeName();                            // "Dine-in", "Takeout"
+    public abstract String getChargeDescription();                        // "Service charge (10%)", "Packaging fee"
+    public abstract double orderTypeCharge(double amountAfterPricing);
+}
+
+public record Receipt(String orderId, String orderType, double subtotal, String pricingStrategy,
+                      double afterPricing, String chargeDescription, double orderTypeCharge,
+                      double amountDue, PaymentResult payment, String status) { }
+```
+
+`checkout(...)` always runs the same steps: refuse an order that is not `SERVED` (nothing is charged), subtotal, pricing strategy, order-type charge, pay through the `PaymentProcessor`, `order.advance()` to `PAID` if the payment was approved, receipt. `DineInCheckout` (10% service charge) and `TakeoutCheckout` (flat 1.00 packaging fee) fill in only the three abstract steps. It takes a `PaymentProcessor` in its constructor, so it uses the Adapter without knowing about the legacy terminal. The facade exposes it as `checkout(orderId, orderType, pricingStrategyKey)` returning `Optional<Receipt>` and saves the order afterwards.
+
+## Sign-in roles (Thejashvi owns, Milestone 2), implemented
+
+```java
+public enum StaffRole { WAITER, CHEF, MANAGER }
+
+public interface CurrentStaff {
+    Optional<StaffRole> role();   // empty if nobody is signed in
+}
+
+// Decorator around a kitchen command: checks the role before execute() and undo()
+public class AuthorizedCommand implements OrderCommand {
+    public AuthorizedCommand(OrderCommand wrapped, CurrentStaff currentStaff, Set<StaffRole> allowedRoles);
+    public boolean isAllowed();
+    public void requireAllowed();   // throws NotAuthorizedException
+}
+```
+
+These live in `domain/auth` with no Spring imports. `RestaurantFacade` wraps every `SendToKitchenCommand` (waiter, manager) and `CancelOrderCommand` (chef, manager) in an `AuthorizedCommand`, and checks the role before an undo so a refused undo leaves the kitchen history alone. In the app, `config/SecurityCurrentStaff` supplies the signed-in user's role. The two-argument facade constructor (used by tests) still exists and runs with manager rights; the Spring constructor takes a `CurrentStaff` as a third argument. When `Kitchen` becomes a Singleton, keep the wrapping in the facade.
 
 ## How the pieces connect
 
