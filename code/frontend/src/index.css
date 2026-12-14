@@ -142,6 +142,11 @@ nav { display: flex; gap: 6px; flex-wrap: wrap; }
 .receipt-lines li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
 .receipt-total { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 8px; font-weight: 700; font-size: 1.1rem; }
 .receipt-paid { color: var(--badge-text); font-weight: 600; }
+.card-payment { margin: 0 0 12px; }
+.card-field {
+  padding: 10px 12px; margin: 6px 0 4px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
+}
 
 /* Kitchen */
 .kitchen-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }

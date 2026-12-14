@@ -19,6 +19,7 @@ A restaurant ordering system built to show object-oriented design patterns worki
 - Frontend: React 19, Vite 8
 - Storage: H2 database running inside the app, through Spring Data JPA. It runs in memory, so every start begins with a fresh, reseeded menu, and nothing needs installing
 - Security: Spring Security session sign-in with staff roles (demo accounts below)
+- Payments: a simulated legacy POS terminal, and optionally card payments through Stripe in test mode (see "Card payments" below)
 
 ## Prerequisites
 
@@ -60,6 +61,18 @@ The menu is open to everyone; everything else needs a staff sign-in (use **Sign 
 | `chef` | `chef123` | Cancel and undo kitchen orders |
 | `manager` | `manager123` | Everything |
 
+**Card payments (optional)**
+
+Checkout always works through the simulated POS terminal. To also take cards through Stripe in test mode (no real money moves), set two keys from a free Stripe account (https://dashboard.stripe.com/test/apikeys) before starting the backend. Never commit them.
+
+```bash
+export STRIPE_SECRET_KEY=sk_test_...         # macOS / Linux
+export STRIPE_PUBLISHABLE_KEY=pk_test_...
+# Windows PowerShell: $env:STRIPE_SECRET_KEY = "sk_test_..." and $env:STRIPE_PUBLISHABLE_KEY = "pk_test_..."
+```
+
+Then the checkout page offers **Card** next to **POS terminal**. Use the test card `4242 4242 4242 4242` with any future date and any CVC; `4000 0000 0000 0002` shows a declined card. Live keys (`sk_live_...`) are refused.
+
 **Tests**
 
 ```bash
@@ -91,7 +104,8 @@ Everything except the menu and `/api/auth` needs a signed-in user (401 otherwise
 | POST | `/api/kitchen/undo` | Undo the most recent kitchen command; 409 with a reason if it can no longer be undone |
 | GET | `/api/pricing/strategies` | Available pricing strategies: regular, happy hour, student |
 | GET | `/api/checkout/order-types` | Order types at checkout: dine-in (10% service charge) and takeout (packaging fee) |
-| POST | `/api/checkout` | Check out a served order with `{"orderId":"ORD-1001","orderType":"DINE_IN","pricingStrategy":"HAPPY_HOUR"}`; returns the receipt and moves the order to PAID; 400 bad type or strategy, 404 unknown order, 409 not served yet. Waiter or manager only |
+| GET | `/api/checkout/payment-options` | Whether card payments are on, with the Stripe publishable key the card field needs |
+| POST | `/api/checkout` | Check out a served order with `{"orderId":"ORD-1001","orderType":"DINE_IN","pricingStrategy":"HAPPY_HOUR"}`, paid at the POS terminal; add `"paymentMethod":"CARD"` and `"cardPaymentMethodId":"pm_..."` to pay by card through Stripe. Returns the receipt and moves the order to PAID; 400 bad type, strategy or payment method, 404 unknown order, 409 not served yet. Waiter or manager only |
 
 Kitchen commands are checked by role: sending needs a waiter or manager, cancelling a chef or manager (403 otherwise).
 
@@ -117,7 +131,7 @@ curl -b cookies.txt -X POST http://localhost:8080/api/orders \
 | Command | `domain/kitchen`: `Kitchen`, `SendToKitchenCommand`, `CancelOrderCommand` | 1 |
 | Observer | `domain/kitchen`: `Kitchen`, `KitchenDisplay`, `WaiterNotifier` | 1 |
 | Strategy | `domain/pricing`: `RegularPricing`, `HappyHourPricing`, `StudentDiscountPricing` | 1 |
-| Adapter | `domain/payment`: `PosTerminalAdapter` wrapping `LegacyPosTerminal` | 1 |
+| Adapter | `domain/payment`: `PosTerminalAdapter` wrapping `LegacyPosTerminal`, and `StripePaymentAdapter` wrapping Stripe's PaymentIntents API | 1 |
 | Facade | `facade/RestaurantFacade` | 2 |
 | State | `domain/order` (order lifecycle) | 2 |
 | Singleton | `domain/kitchen` (`Kitchen`) | 2 |
@@ -133,7 +147,7 @@ backend/src/main/java/com/group4bistro/
   domain/              all design patterns, plain Java with no Spring
     menu/  order/  kitchen/  pricing/  payment/  checkout/  auth/
   persistence/         storage interfaces, in-memory versions for tests, jpa/ (H2 database)
-  config/              sign-in and security rules
+  config/              sign-in and security rules, Stripe connection
   demo/                startup console demo
 frontend/src/
   pages/  components/  api/
