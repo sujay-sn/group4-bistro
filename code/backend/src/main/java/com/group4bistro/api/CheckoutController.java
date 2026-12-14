@@ -44,6 +44,25 @@ public class CheckoutController {
         }
     }
 
+    /**
+     * POST /api/checkout/quote works out what a served order will cost with the
+     * chosen order type and pricing strategy, without paying or changing the
+     * order. Same request body and error responses as POST /api/checkout.
+     */
+    @PostMapping("/quote")
+    public ResponseEntity<?> quote(@RequestBody CheckoutRequest request) {
+        try {
+            return facade.quote(request.orderId(), request.orderType(), request.pricingStrategy())
+                    .<ResponseEntity<?>>map(quote -> ResponseEntity.ok(CheckoutMapper.toResponse(quote)))
+                    .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                            .body(new ErrorResponse("No order with id " + request.orderId())));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(e.getMessage()));
+        }
+    }
+
     /** GET /api/checkout/order-types lists the order types a waiter can pick at checkout. */
     @GetMapping("/order-types")
     public List<OrderTypeResponse> getOrderTypes() {

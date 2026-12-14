@@ -13,6 +13,11 @@ public class MakeItCombo extends AddOnDecorator {
     }
 
     @Override
+    public String getLabel() {
+        return LABEL;
+    }
+
+    @Override
     public String getDescription() {
         return getWrapped().getDescription() + " + " + LABEL;
     }

@@ -13,6 +13,11 @@ public class ExtraSpicy extends AddOnDecorator {
     }
 
     @Override
+    public String getLabel() {
+        return LABEL;
+    }
+
+    @Override
     public String getDescription() {
         return getWrapped().getDescription() + " + " + LABEL;
     }

@@ -4,6 +4,10 @@ import com.group4bistro.domain.menu.BeverageFactory;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import com.group4bistro.domain.auth.StaffRole;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -129,5 +133,19 @@ public class OrderStateTests {
             assertEquals(name, OrderStates.fromName(name).getName());
         }
         assertThrows(IllegalArgumentException.class, () -> OrderStates.fromName("COOKING"));
+    }
+
+    @Test
+    public void eachStateNamesItsNextMoveAndWhoMayMakeIt() {
+        assertEquals(Optional.of("start cooking"), new PlacedState().getNextStep());
+        assertEquals(Set.of(StaffRole.CHEF, StaffRole.MANAGER), new PlacedState().getAdvanceRoles());
+        assertEquals(Optional.of("mark ready"), new PreparingState().getNextStep());
+        assertEquals(Set.of(StaffRole.CHEF, StaffRole.MANAGER), new PreparingState().getAdvanceRoles());
+        assertEquals(Optional.of("mark served"), new ReadyState().getNextStep());
+        assertEquals(Set.of(StaffRole.WAITER, StaffRole.MANAGER), new ReadyState().getAdvanceRoles());
+        for (OrderState finished : List.of(new ServedState(), new PaidState(), new CancelledState())) {
+            assertEquals(Optional.empty(), finished.getNextStep());
+            assertEquals(Set.of(), finished.getAdvanceRoles());
+        }
     }
 }

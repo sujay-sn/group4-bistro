@@ -84,4 +84,18 @@ public class RestaurantFacadeKitchenTests {
 
         assertTrue(facade.getKitchenQueue().isEmpty());
     }
+
+    @Test
+    public void theKitchenKnowsWhenEachOrderArrived() {
+        java.time.Instant before = java.time.Instant.now();
+        Order order = facade.placeOrder(9, "", "", List.of(new OrderLine("S101", List.of())));
+        assertTrue(facade.getSentAt(order.getId()).isEmpty());
+        facade.sendToKitchen(order.getId());
+        java.time.Instant sent = facade.getSentAt(order.getId()).orElseThrow();
+        assertFalse(sent.isBefore(before));
+        facade.cancelOrder(order.getId());
+        assertTrue(facade.getSentAt(order.getId()).isEmpty());
+        facade.undoLastCommand();
+        assertEquals(sent, facade.getSentAt(order.getId()).orElseThrow());
+    }
 }

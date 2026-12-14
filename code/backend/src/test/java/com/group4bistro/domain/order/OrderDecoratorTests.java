@@ -53,4 +53,11 @@ public class OrderDecoratorTests {
     public void unknownAddOnCodeIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> AddOn.fromCode("GOLD_LEAF"));
     }
+
+    @Test
+    public void eachAddOnNamesItself() {
+        AddOnDecorator combo = new MakeItCombo(new ExtraCheese(new BaseOrderItem(burger)));
+        assertEquals("Combo", combo.getLabel());
+        assertEquals("Extra Cheese", ((AddOnDecorator) combo.getWrapped()).getLabel());
+    }
 }

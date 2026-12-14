@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -83,5 +84,65 @@ public class RestaurantFacadeRoleTests {
         signedIn.set(null);
         Order order = facade.placeOrder(2, "Lee", "", List.of(new OrderLine("D301", List.of())));
         assertThrows(NotAuthorizedException.class, () -> facade.sendToKitchen(order.getId()));
+    }
+
+    private String statusOf(Order order) {
+        return facade.findOrder(order.getId()).orElseThrow().getState().getName();
+    }
+
+    @Test
+    public void waiterMayNotStartCookingOrMarkReady() {
+        Order order = placeAndSend();
+        NotAuthorizedException refused =
+                assertThrows(NotAuthorizedException.class, () -> facade.advanceOrder(order.getId()));
+        assertEquals("Only CHEF or MANAGER may start cooking order " + order.getId()
+                + "; you are signed in as WAITER", refused.getMessage());
+        assertEquals("PLACED", statusOf(order));
+    }
+
+    @Test
+    public void chefCooksAndWaiterServes() {
+        Order order = placeAndSend();
+        signedIn.set(StaffRole.CHEF);
+        facade.advanceOrder(order.getId());
+        facade.advanceOrder(order.getId());
+        assertEquals("READY", statusOf(order));
+        assertThrows(NotAuthorizedException.class, () -> facade.advanceOrder(order.getId()));
+        assertEquals("READY", statusOf(order));
+        signedIn.set(StaffRole.WAITER);
+        facade.advanceOrder(order.getId());
+        assertEquals("SERVED", statusOf(order));
+    }
+
+    @Test
+    public void managerMayMakeEveryMove() {
+        signedIn.set(StaffRole.MANAGER);
+        Order order = placeAndSend();
+        for (int move = 0; move < 3; move++) {
+            facade.advanceOrder(order.getId());
+        }
+        assertEquals("SERVED", statusOf(order));
+    }
+
+    @Test
+    public void servedOrderIsRefusedByItsStateNotByRole() {
+        signedIn.set(StaffRole.MANAGER);
+        Order order = placeAndSend();
+        for (int move = 0; move < 3; move++) {
+            facade.advanceOrder(order.getId());
+        }
+        signedIn.set(StaffRole.CHEF);
+        IllegalStateException refused =
+                assertThrows(IllegalStateException.class, () -> facade.advanceOrder(order.getId()));
+        assertEquals("A SERVED order becomes PAID only through checkout", refused.getMessage());
+    }
+
+    @Test
+    public void nobodySignedInMayNotAdvanceOrders() {
+        Order order = placeAndSend();
+        signedIn.set(null);
+        NotAuthorizedException refused =
+                assertThrows(NotAuthorizedException.class, () -> facade.advanceOrder(order.getId()));
+        assertFalse(refused.getMessage().contains("signed in as"));
     }
 }

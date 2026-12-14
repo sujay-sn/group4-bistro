@@ -1,0 +1,94 @@
+/*
+  Design tokens. "The pass": a steel counter, paper tickets, thermal-print ink.
+  On staff screens the only colour is order state: blue preparing, amber ready,
+  green served and paid, red cancelled. The interface itself has no accent colour.
+*/
+@layer tokens, base, components, pages;
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* The counter (staff screen chrome) */
+    --steel: #dfe3e6;
+    --steel-panel: #ebeef0;
+    --steel-line: #c3cad0;
+    --steel-deep: #8e979f;
+    --field-bg: #f8f9fa;
+    --fg: #1e2230;
+    --fg-muted: #4f5666;
+
+    /* The ticket. Paper stays paper in dark mode too. */
+    --paper: #fbfbf8;
+    --paper-line: #cfd0c8;
+    --ink: #1e2230;
+    --ink-muted: #5c6170;
+
+    /* Order state */
+    --carbon: #2c4fa0;
+    --lamp: #e9a21a;
+    --lamp-glow: rgb(233 162 26 / 0.3);
+    --paid: #2e7a4e;
+    --void: #c41e3a;
+
+    /* State colours used as text on the counter (stay readable in dark mode) */
+    --carbon-fg: var(--carbon);
+    --paid-fg: var(--paid);
+    --void-fg: var(--void);
+
+    /* Guest menu page */
+    --menu-bg: #fbfbf8;
+
+    /* Controls */
+    --btn-bg: var(--ink);
+    --btn-fg: var(--paper);
+    --focus: #2c4fa0;
+    --lens: #6d3ae0;
+
+    /* Type */
+    --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif;
+    --font-body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+    --font-mono: 'Martian Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
+    --mono-width: 87.5%;
+
+    --step--2: 0.6875rem;
+    --step--1: 0.8125rem;
+    --step-0: 1rem;
+    --step-1: 1.25rem;
+    --step-2: 2.25rem;
+    --step-3: 3.5rem;
+
+    --radius: 6px;
+    --radius-lg: 10px;
+    --paper-shadow: drop-shadow(0 1px 1px rgb(30 34 48 / 0.14)) drop-shadow(0 8px 10px rgb(30 34 48 / 0.12));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --steel: #16191c;
+      --steel-panel: #1f2327;
+      --steel-line: #343a40;
+      --steel-deep: #69727a;
+      --field-bg: #121416;
+      --fg: #e4e7ea;
+      --fg-muted: #a2aab2;
+
+      --paper: #e8e8e2;
+      --paper-line: #bdbdb4;
+
+      --lamp-glow: rgb(233 162 26 / 0.2);
+      --carbon-fg: #8fb0ff;
+      --paid-fg: #7fd3a0;
+      --void-fg: #ff8f9d;
+
+      --menu-bg: #1a1c1e;
+
+      --btn-bg: #e8e8e2;
+      --btn-fg: #16191c;
+      --focus: #8fb0ff;
+      --lens: #9b74ff;
+      --paper-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0 8px 12px rgb(0 0 0 / 0.45));
+    }
+  }
+}

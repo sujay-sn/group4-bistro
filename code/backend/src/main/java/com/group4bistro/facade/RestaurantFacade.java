@@ -1,5 +1,6 @@
 package com.group4bistro.facade;
 
+import java.time.Instant;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -13,9 +14,11 @@ import org.springframework.stereotype.Service;
 
 import com.group4bistro.domain.auth.AuthorizedCommand;
 import com.group4bistro.domain.auth.CurrentStaff;
+import com.group4bistro.domain.auth.NotAuthorizedException;
 import com.group4bistro.domain.auth.StaffRole;
 import com.group4bistro.domain.checkout.CheckoutProcess;
 import com.group4bistro.domain.checkout.DineInCheckout;
+import com.group4bistro.domain.checkout.Quote;
 import com.group4bistro.domain.checkout.Receipt;
 import com.group4bistro.domain.checkout.TakeoutCheckout;
 import com.group4bistro.domain.kitchen.CancelOrderCommand;
@@ -33,6 +36,7 @@ import com.group4bistro.domain.order.CancelledState;
 import com.group4bistro.domain.order.Order;
 import com.group4bistro.domain.order.OrderBuilder;
 import com.group4bistro.domain.order.OrderItem;
+import com.group4bistro.domain.order.OrderState;
 import com.group4bistro.domain.order.PaidState;
 import com.group4bistro.domain.order.PlacedState;
 import com.group4bistro.domain.payment.LegacyPosTerminal;
@@ -142,12 +146,15 @@ public class RestaurantFacade {
     }
 
     /**
-     * Moves an order to its next status (State pattern). A placed order only
-     * moves on to PREPARING once it is in the kitchen, because that step means
-     * the kitchen accepted it. The order is saved again afterwards, since the
-     * repository hands out a fresh copy on every read.
+     * Moves an order to its next status (State pattern). The current state says
+     * which staff roles may make the move: the kitchen starts cooking and marks
+     * an order ready, and the waiter serves it. A placed order only moves on to
+     * PREPARING once it is in the kitchen, because that step means the kitchen
+     * accepted it. The order is saved again afterwards, since the repository
+     * hands out a fresh copy on every read.
      *
      * @return empty if no order has that id
+     * @throws com.group4bistro.domain.auth.NotAuthorizedException if the acting role may not make this move
      * @throws IllegalStateException if the current state does not allow the move
      */
     public Optional<Order> advanceOrder(String orderId) {
@@ -156,6 +163,7 @@ public class RestaurantFacade {
             return found;
         }
         Order order = found.get();
+        requireMayAdvance(order);
         if (order.getState() instanceof PlacedState && !kitchen.hasTicket(orderId)) {
             throw new IllegalStateException(
                     "Cannot accept order " + orderId + " before it has been sent to the kitchen");
@@ -164,6 +172,27 @@ public class RestaurantFacade {
         orderRepository.save(order);
         kitchen.orderStatusChanged(order);
         return found;
+    }
+
+    /**
+     * Throws NotAuthorizedException unless the acting role may make the order's
+     * next move. A state that allows no plain advance (SERVED, PAID, CANCELLED)
+     * is left to refuse the move itself, with its own clearer reason.
+     */
+    private void requireMayAdvance(Order order) {
+        OrderState state = order.getState();
+        Set<StaffRole> allowed = state.getAdvanceRoles();
+        if (allowed.isEmpty()) {
+            return;
+        }
+        Optional<StaffRole> role = currentStaff.role();
+        if (role.isPresent() && allowed.contains(role.get())) {
+            return;
+        }
+        String allowedNames = String.join(" or ", allowed.stream().map(StaffRole::name).sorted().toList());
+        String who = role.map(r -> "you are signed in as " + r.name()).orElse("nobody is signed in");
+        throw new NotAuthorizedException("Only " + allowedNames + " may " + state.getNextStep().orElse("advance")
+                + " order " + order.getId() + "; " + who);
     }
 
     private OrderItem toOrderItem(OrderLine line) {
@@ -254,6 +283,11 @@ public class RestaurantFacade {
         kitchen.attach(observer);
     }
 
+    /** When an order in the kitchen was sent there; empty for an order that is not in the kitchen. */
+    public Optional<Instant> getSentAt(String orderId) {
+        return kitchen.getSentAt(orderId);
+    }
+
     /** Orders being prepared, in the order they reached the kitchen. */
     public List<Order> getKitchenQueue() {
         return kitchen.getActiveTickets();
@@ -308,6 +342,24 @@ public class RestaurantFacade {
         Receipt receipt = process.checkout(order, strategy);
         orderRepository.save(order);
         return Optional.of(receipt);
+    }
+
+    /**
+     * What a served order will cost with this order type and pricing strategy,
+     * without paying: the pricing steps of the checkout template. The order
+     * does not change.
+     *
+     * @return empty if no order has that id
+     * @throws IllegalArgumentException for a missing order id, or an unknown order type or pricing strategy
+     * @throws IllegalStateException if the order has not been served yet or is already paid
+     */
+    public Optional<Quote> quote(String orderId, String orderType, String pricingStrategyKey) {
+        if (orderId == null || orderId.isBlank()) {
+            throw new IllegalArgumentException("Order id is required");
+        }
+        CheckoutProcess process = lookUp(checkoutProcesses, orderType, "order type");
+        PricingStrategy strategy = lookUp(pricingStrategies, pricingStrategyKey, "pricing strategy");
+        return findOrder(orderId).map(order -> process.quote(order, strategy));
     }
 
     private static <T> T lookUp(Map<String, T> options, String key, String what) {

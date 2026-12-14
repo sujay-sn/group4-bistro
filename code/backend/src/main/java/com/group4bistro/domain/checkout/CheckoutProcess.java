@@ -15,6 +15,10 @@ import com.group4bistro.domain.pricing.PricingStrategy;
  * through the PaymentProcessor, mark the order paid if the payment went
  * through, and build the receipt. Subclasses fill in only the steps that
  * differ by order type: its name, what its charge is for, and how much it is.
+ *
+ * quote(...) runs the same steps up to, but not including, the payment, so the
+ * waiter can show the bill before charging it; checkout(...) builds on it, so
+ * the quoted amount and the charged amount can never differ.
  */
 public abstract class CheckoutProcess {
 
@@ -34,6 +38,24 @@ public abstract class CheckoutProcess {
      *         nothing is charged in that case
      */
     public final Receipt checkout(Order order, PricingStrategy pricing) {
+        Quote quote = quote(order, pricing);
+        PaymentResult payment = paymentProcessor.pay(order.getId(), quote.amountDue());
+        if (payment.success()) {
+            order.pay();
+        }
+        return new Receipt(order.getId(), quote.orderType(), quote.subtotal(), quote.pricingStrategy(),
+                quote.afterPricing(), quote.chargeDescription(), quote.orderTypeCharge(), quote.amountDue(),
+                payment, order.getState().getName());
+    }
+
+    /**
+     * The pricing steps of the template on their own: make sure the order has
+     * been served, take the subtotal, apply the pricing strategy and add the
+     * order-type charge. Nothing is paid and the order does not change.
+     *
+     * @throws IllegalStateException if the order has not been served yet or is already paid
+     */
+    public final Quote quote(Order order, PricingStrategy pricing) {
         if (order == null || pricing == null) {
             throw new IllegalArgumentException("An order and a pricing strategy are required");
         }
@@ -42,12 +64,8 @@ public abstract class CheckoutProcess {
         double afterPricing = roundToCents(pricing.apply(subtotal));
         double charge = roundToCents(orderTypeCharge(afterPricing));
         double amountDue = roundToCents(afterPricing + charge);
-        PaymentResult payment = paymentProcessor.pay(order.getId(), amountDue);
-        if (payment.success()) {
-            order.pay();
-        }
-        return new Receipt(order.getId(), getOrderTypeName(), subtotal, pricing.getName(), afterPricing,
-                getChargeDescription(), charge, amountDue, payment, order.getState().getName());
+        return new Quote(order.getId(), getOrderTypeName(), subtotal, pricing.getName(), afterPricing,
+                getChargeDescription(), charge, amountDue);
     }
 
     /** Name of the order type shown on the receipt, e.g. "Dine-in". */

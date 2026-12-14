@@ -1,6 +1,7 @@
 package com.group4bistro.api;
 
 import com.group4bistro.domain.checkout.CheckoutProcess;
+import com.group4bistro.domain.checkout.Quote;
 import com.group4bistro.domain.checkout.Receipt;
 import com.group4bistro.domain.payment.PaymentResult;
 
@@ -23,6 +24,11 @@ public class CheckoutMapper {
                 receipt.pricingStrategy(), receipt.afterPricing(), receipt.chargeDescription(),
                 receipt.orderTypeCharge(), receipt.amountDue(), receipt.status(),
                 new ReceiptResponse.PaymentResponse(payment.success(), payment.transactionId(), payment.message()));
+    }
+
+    public static QuoteResponse toResponse(Quote quote) {
+        return new QuoteResponse(quote.orderId(), quote.orderType(), quote.subtotal(), quote.pricingStrategy(),
+                quote.afterPricing(), quote.chargeDescription(), quote.orderTypeCharge(), quote.amountDue());
     }
 
     public static List<OrderTypeResponse> toOrderTypeResponses(Map<String, CheckoutProcess> processes) {
