@@ -7,13 +7,13 @@ import {
   getPaymentOptions,
   getPricingStrategies,
   getQuote,
-  watchKitchen,
 } from '../api/client.js'
 import { loadStripe } from '../api/stripe.js'
 import Segmented from '../components/Segmented.jsx'
 import { Ticket, TicketLines, TicketRow } from '../components/Ticket.jsx'
 import { href, navigate } from '../router.js'
 import { amount, money } from '../lib/format.js'
+import { useKitchenFeed } from '../lib/kitchenFeed.jsx'
 import { PatternTag } from '../lib/patternLens.jsx'
 
 // The bill's lines in the order the checkout template works them out: subtotal, pricing
@@ -91,11 +91,11 @@ export default function CheckoutPage({ orderId }) {
       .catch(() => {})
   }
 
-  // Served orders are the ones ready to pay; the kitchen stream says when one is served.
+  // Served orders are the ones ready to pay; the kitchen stream says when one is served or paid.
   useEffect(() => {
     refreshServed()
-    return watchKitchen({ onUpdate: refreshServed, onConnectionChange: () => {} })
   }, [])
+  useKitchenFeed(refreshServed)
 
   // The order in the address is the one being checked out.
   useEffect(() => {
@@ -131,6 +131,8 @@ export default function CheckoutPage({ orderId }) {
     if (!payingByCard || !paymentOptions.publishableKey) return undefined
     let cancelled = false
     let card = null
+    const darkMode = window.matchMedia('(prefers-color-scheme: dark)')
+    const restyle = () => card && card.update({ style: cardFieldStyle() })
     loadStripe(paymentOptions.publishableKey)
       .then((stripe) => {
         if (cancelled || !cardMountRef.current) return
@@ -140,6 +142,8 @@ export default function CheckoutPage({ orderId }) {
           setCardError(event.error ? event.error.message : null)
         })
         card.mount(cardMountRef.current)
+        // The field's colours were read once; read them again when light/dark mode changes.
+        darkMode.addEventListener('change', restyle)
         stripeRef.current = stripe
         cardRef.current = card
         setCardReady(true)
@@ -149,6 +153,7 @@ export default function CheckoutPage({ orderId }) {
       })
     return () => {
       cancelled = true
+      darkMode.removeEventListener('change', restyle)
       if (card) card.destroy()
       stripeRef.current = null
       cardRef.current = null

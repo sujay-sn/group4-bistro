@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { advanceOrder, getKitchenQueue, getOpenOrders, sendToKitchen, watchKitchen } from '../api/client.js'
+import { advanceOrder, getKitchenQueue, getOpenOrders, sendToKitchen } from '../api/client.js'
 import { Ticket, TicketLines, TicketNote, TicketRow } from '../components/Ticket.jsx'
 import { href } from '../router.js'
 import { money } from '../lib/format.js'
 import { canMakeNextStep, nextStepLabel, waitingFor } from '../lib/orders.js'
+import { useKitchenFeed } from '../lib/kitchenFeed.jsx'
 import { PatternTag } from '../lib/patternLens.jsx'
 
 // One lane per order state, in lifecycle order: a ticket moves right as its state changes.
@@ -29,8 +30,8 @@ export default function FloorPage({ staff }) {
   // Every open order comes from the server and refreshes whenever the kitchen changes something.
   useEffect(() => {
     refresh().catch(() => setOrders([]))
-    return watchKitchen({ onUpdate: () => refresh().catch(() => {}), onConnectionChange: () => {} })
   }, [])
+  useKitchenFeed(() => refresh().catch(() => {}))
 
   // Runs one move, prints a refusal on that ticket, then reloads every order.
   async function run(orderId, action) {

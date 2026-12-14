@@ -350,7 +350,8 @@ public class RestaurantFacade {
      * (Template Method), the key picks the pricing strategy (Strategy), and the
      * payment method picks the adapter the payment goes through (Adapter): POS
      * for the legacy terminal, CARD for Stripe with the card the customer entered.
-     * An approved payment moves the order to PAID, and the order is saved again.
+     * An approved payment moves the order to PAID, the order is saved again, and
+     * the kitchen announces PAID to its observers.
      *
      * @param paymentMethod POS or CARD; POS when left out
      * @param cardPaymentMethodId the Stripe payment method id of the card, for CARD
@@ -374,6 +375,9 @@ public class RestaurantFacade {
         Order order = found.get();
         Receipt receipt = checkoutType.apply(processor).checkout(order, strategy);
         orderRepository.save(order);
+        if (receipt.payment().success()) {
+            kitchen.orderPaid(order);
+        }
         return Optional.of(receipt);
     }
 

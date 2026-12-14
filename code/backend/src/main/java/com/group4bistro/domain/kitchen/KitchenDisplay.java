@@ -31,6 +31,7 @@ public class KitchenDisplay implements OrderObserver {
             case SEND_UNDONE -> "removed ticket " + order.getId() + " (send undone)";
             case CANCEL_UNDONE -> "restored ticket " + order.getId() + " (cancel undone)";
             case STATUS_CHANGED -> "ticket " + order.getId() + " is now " + order.getState().getName();
+            case PAID -> "order " + order.getId() + " was paid";
         };
         log.add("Kitchen display: " + change);
         redraw();

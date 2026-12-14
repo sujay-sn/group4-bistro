@@ -61,6 +61,23 @@ public class RestaurantFacadeCardCheckoutTests {
     }
 
     @Test
+    public void approvedPaymentIsAnnouncedToKitchenObservers() {
+        Order order = servedOrder(facade);
+        facade.checkout(order.getId(), "DINE_IN", "REGULAR", "CARD", "pm_card_visa").orElseThrow();
+        List<String> messages = facade.getWaiterMessages();
+        assertEquals("Waiter, table 7: order " + order.getId() + " is paid", messages.get(messages.size() - 1));
+    }
+
+    @Test
+    public void declinedPaymentIsNotAnnounced() {
+        stripeAnswer = new StripeIntent(null, null, "card_error", "Your card was declined.");
+        Order order = servedOrder(facade);
+        int before = facade.getWaiterMessages().size();
+        facade.checkout(order.getId(), "DINE_IN", "REGULAR", "CARD", "pm_card_chargeDeclined").orElseThrow();
+        assertEquals(before, facade.getWaiterMessages().size());
+    }
+
+    @Test
     public void declinedCardLeavesTheOrderServed() {
         stripeAnswer = new StripeIntent(null, null, "card_error", "Your card was declined.");
         Order order = servedOrder(facade);

@@ -165,6 +165,15 @@ public class Kitchen {
         }
     }
 
+    /**
+     * Called after a served order is paid for. The order has already left the
+     * kitchen, but every observer still hears PAID, so screens showing served
+     * orders can drop it.
+     */
+    public synchronized void orderPaid(Order order) {
+        notifyObservers(order, OrderEvent.PAID);
+    }
+
     /** Finds an order on the ticket list by its id. */
     public synchronized Optional<Order> findTicket(String orderId) {
         for (Order order : activeTickets) {

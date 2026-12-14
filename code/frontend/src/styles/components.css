@@ -571,3 +571,214 @@
     opacity: 0.85;
   }
 }
+
+/*
+  Order toasts: small slips printed at the pass. The same paper and torn edge as a ticket,
+  smaller, with a bar down the left in the colour of the state the order just reached.
+*/
+@layer components {
+  .chits {
+    --tooth: 5px;
+
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    width: min(320px, calc(100vw - 32px));
+    pointer-events: none;
+  }
+
+  .chits .pattern-tag {
+    pointer-events: auto;
+  }
+
+  .chits__list {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chit {
+    --tone: var(--ink);
+    --fg: var(--ink);
+    --fg-muted: var(--ink-muted);
+    --focus: var(--carbon);
+
+    position: relative;
+    pointer-events: auto;
+    filter: var(--paper-shadow);
+    color: var(--ink);
+  }
+
+  .chit--preparing {
+    --tone: var(--carbon);
+  }
+
+  .chit--ready {
+    --tone: var(--lamp);
+  }
+
+  .chit--served,
+  .chit--paid {
+    --tone: var(--paid);
+  }
+
+  .chit--cancelled {
+    --tone: var(--void);
+  }
+
+  .chit__paper {
+    display: grid;
+    gap: 2px;
+    padding: 8px 10px calc(10px + var(--tooth)) 18px;
+    background:
+      linear-gradient(var(--tone) 0 0) left / 6px 100% no-repeat,
+      var(--paper);
+    -webkit-mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 1px) no-repeat;
+    mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 1px) no-repeat;
+  }
+
+  .chit--urgent .chit__paper {
+    background:
+      linear-gradient(var(--tone) 0 0) left / 10px 100% no-repeat,
+      var(--paper);
+    padding-left: 22px;
+  }
+
+  .chit__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-stretch: var(--mono-width);
+    font-size: var(--step--2);
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .chit__who {
+    flex: 1;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .chit__close {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: -4px -6px -4px 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: var(--radius);
+    color: var(--ink-muted);
+    font-size: 1.125rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .chit__close:hover {
+    color: var(--ink);
+    background: rgb(30 34 48 / 0.07);
+  }
+
+  .chit__text {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .chit--urgent .chit__text {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .chit__detail {
+    font-weight: 400;
+    color: var(--ink-muted);
+  }
+
+  .chit__link {
+    justify-self: end;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-stretch: var(--mono-width);
+    font-size: var(--step--2);
+    font-weight: 600;
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  /* Printed: the slip feeds up out of the slot. */
+  @media (prefers-reduced-motion: no-preference) {
+    .chit {
+      animation: chit-print 180ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chit {
+      animation: chit-fade 200ms linear both;
+    }
+  }
+
+  @keyframes chit-print {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes chit-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* On a phone the slips drop in under the top bar, clear of the order sheet and tab bar. */
+  @media (max-width: 760px) {
+    .chits {
+      top: 64px;
+      right: 16px;
+      bottom: auto;
+      left: 16px;
+      width: auto;
+      align-items: stretch;
+    }
+
+    .chits .pattern-tag {
+      align-self: flex-end;
+    }
+  }
+
+  @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+    .chit {
+      animation-name: chit-drop;
+    }
+  }
+
+  @keyframes chit-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-14px);
+    }
+  }
+}
