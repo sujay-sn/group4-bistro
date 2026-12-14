@@ -18,6 +18,9 @@ import com.group4bistro.domain.payment.LegacyPosTerminal;
 import com.group4bistro.domain.payment.PaymentProcessor;
 import com.group4bistro.domain.payment.PaymentResult;
 import com.group4bistro.domain.payment.PosTerminalAdapter;
+import com.group4bistro.domain.payment.StripeIntent;
+import com.group4bistro.domain.payment.StripePaymentAdapter;
+import com.group4bistro.domain.payment.StripePaymentIntents;
 import com.group4bistro.domain.pricing.PricingStrategy;
 import com.group4bistro.facade.OrderLine;
 import com.group4bistro.facade.RestaurantFacade;
@@ -69,6 +72,15 @@ public class PaymentPatternDemo implements PatternDemo {
         PaymentProcessor processor = new PosTerminalAdapter(terminal);
         printPayment(processor.pay("ORD-DEMO", 22.60), "pay(\"ORD-DEMO\", 22.60)");
         printPayment(processor.pay("ORD-BIG", 750.00), "pay(\"ORD-BIG\", 750.00)");
+
+        System.out.println("Adapter: StripePaymentAdapter puts Stripe's PaymentIntents API behind the same interface.");
+        System.out.println("Here a stand-in for Stripe approves the charge, so the demo needs no network or keys.");
+        StripePaymentIntents stripeStandIn = (amountInCents, currency, card, orderId, idempotencyKey) ->
+                new StripeIntent("pi_demo_" + amountInCents, "succeeded", null, null);
+        printPayment(new StripePaymentAdapter(stripeStandIn, "pm_card_visa").pay("ORD-DEMO", 22.60),
+                "pay(\"ORD-DEMO\", 22.60)");
+        System.out.printf("  Card payments through the real Stripe API are %s on this server.%n",
+                facade.isCardPaymentEnabled() ? "on (test mode)" : "off (no Stripe test key set)");
 
         System.out.println();
         System.out.println("Template Method: checkout() is final and runs the same steps for every order type.");

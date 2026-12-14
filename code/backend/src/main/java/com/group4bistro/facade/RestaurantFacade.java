@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ import com.group4bistro.domain.order.OrderItem;
 import com.group4bistro.domain.order.OrderState;
 import com.group4bistro.domain.order.PaidState;
 import com.group4bistro.domain.order.PlacedState;
+import com.group4bistro.domain.payment.CardPayments;
 import com.group4bistro.domain.payment.LegacyPosTerminal;
 import com.group4bistro.domain.payment.PaymentProcessor;
 import com.group4bistro.domain.payment.PosTerminalAdapter;
@@ -60,6 +62,8 @@ public class RestaurantFacade {
 
     private static final Set<StaffRole> SEND_ROLES = EnumSet.of(StaffRole.WAITER, StaffRole.MANAGER);
     private static final Set<StaffRole> CANCEL_ROLES = EnumSet.of(StaffRole.CHEF, StaffRole.MANAGER);
+    private static final String PAY_AT_POS = "POS";
+    private static final String PAY_BY_CARD = "CARD";
 
     private final MenuRepository menuRepository;
     private final OrderRepository orderRepository;
@@ -68,7 +72,9 @@ public class RestaurantFacade {
     private final WaiterNotifier waiterNotifier;
     private final Map<String, PricingStrategy> pricingStrategies = new LinkedHashMap<>();
     private final PaymentProcessor paymentProcessor;
+    private final Map<String, Function<PaymentProcessor, CheckoutProcess>> checkoutTypes = new LinkedHashMap<>();
     private final Map<String, CheckoutProcess> checkoutProcesses = new LinkedHashMap<>();
+    private final CardPayments cardPayments;
     private final CurrentStaff currentStaff;
 
     /** For tests and tools: every call runs with manager rights. */
@@ -76,13 +82,23 @@ public class RestaurantFacade {
         this(menuRepository, orderRepository, () -> Optional.of(StaffRole.MANAGER));
     }
 
-    /** The application's constructor: kitchen commands are checked against the signed-in staff role. */
-    @Autowired
+    /** Kitchen commands are checked against the signed-in staff role; checkout pays at the POS terminal only. */
     public RestaurantFacade(MenuRepository menuRepository, OrderRepository orderRepository,
             CurrentStaff currentStaff) {
+        this(menuRepository, orderRepository, currentStaff, CardPayments.disabled());
+    }
+
+    /**
+     * The application's constructor: kitchen commands are checked against the
+     * signed-in staff role, and checkout can also take card payments through Stripe.
+     */
+    @Autowired
+    public RestaurantFacade(MenuRepository menuRepository, OrderRepository orderRepository,
+            CurrentStaff currentStaff, CardPayments cardPayments) {
         this.menuRepository = menuRepository;
         this.orderRepository = orderRepository;
         this.currentStaff = currentStaff;
+        this.cardPayments = cardPayments;
         this.kitchen = Kitchen.getInstance();
         this.kitchenDisplay = new KitchenDisplay(kitchen);
         this.waiterNotifier = new WaiterNotifier();
@@ -92,8 +108,9 @@ public class RestaurantFacade {
         pricingStrategies.put("HAPPY_HOUR", new HappyHourPricing());
         pricingStrategies.put("STUDENT", new StudentDiscountPricing());
         this.paymentProcessor = new PosTerminalAdapter(new LegacyPosTerminal());
-        checkoutProcesses.put("DINE_IN", new DineInCheckout(paymentProcessor));
-        checkoutProcesses.put("TAKEOUT", new TakeoutCheckout(paymentProcessor));
+        checkoutTypes.put("DINE_IN", DineInCheckout::new);
+        checkoutTypes.put("TAKEOUT", TakeoutCheckout::new);
+        checkoutTypes.forEach((key, type) -> checkoutProcesses.put(key, type.apply(paymentProcessor)));
     }
 
     /** The whole menu as a Composite tree. */
@@ -318,28 +335,44 @@ public class RestaurantFacade {
         return Collections.unmodifiableMap(checkoutProcesses);
     }
 
+    /** True when this server can take card payments (a Stripe test key is set). */
+    public boolean isCardPaymentEnabled() {
+        return cardPayments.isEnabled();
+    }
+
+    /** Checks out a served order and pays at the POS terminal. */
+    public Optional<Receipt> checkout(String orderId, String orderType, String pricingStrategyKey) {
+        return checkout(orderId, orderType, pricingStrategyKey, PAY_AT_POS, null);
+    }
+
     /**
      * Checks out a served order. The order type picks the checkout process
-     * (Template Method), the key picks the pricing strategy (Strategy), and
-     * payment goes through the POS terminal (Adapter). An approved payment moves
-     * the order to PAID, and the order is saved again.
+     * (Template Method), the key picks the pricing strategy (Strategy), and the
+     * payment method picks the adapter the payment goes through (Adapter): POS
+     * for the legacy terminal, CARD for Stripe with the card the customer entered.
+     * An approved payment moves the order to PAID, and the order is saved again.
      *
+     * @param paymentMethod POS or CARD; POS when left out
+     * @param cardPaymentMethodId the Stripe payment method id of the card, for CARD
      * @return empty if no order has that id
-     * @throws IllegalArgumentException for a missing order id, or an unknown order type or pricing strategy
+     * @throws IllegalArgumentException for a missing order id, an unknown order type, pricing strategy or
+     *         payment method, or a card payment when cards are not set up or no card was given
      * @throws IllegalStateException if the order has not been served yet or is already paid
      */
-    public Optional<Receipt> checkout(String orderId, String orderType, String pricingStrategyKey) {
+    public Optional<Receipt> checkout(String orderId, String orderType, String pricingStrategyKey,
+            String paymentMethod, String cardPaymentMethodId) {
         if (orderId == null || orderId.isBlank()) {
             throw new IllegalArgumentException("Order id is required");
         }
-        CheckoutProcess process = lookUp(checkoutProcesses, orderType, "order type");
+        Function<PaymentProcessor, CheckoutProcess> checkoutType = lookUp(checkoutTypes, orderType, "order type");
         PricingStrategy strategy = lookUp(pricingStrategies, pricingStrategyKey, "pricing strategy");
+        PaymentProcessor processor = paymentProcessorFor(paymentMethod, cardPaymentMethodId);
         Optional<Order> found = findOrder(orderId);
         if (found.isEmpty()) {
             return Optional.empty();
         }
         Order order = found.get();
-        Receipt receipt = process.checkout(order, strategy);
+        Receipt receipt = checkoutType.apply(processor).checkout(order, strategy);
         orderRepository.save(order);
         return Optional.of(receipt);
     }
@@ -360,6 +393,25 @@ public class RestaurantFacade {
         CheckoutProcess process = lookUp(checkoutProcesses, orderType, "order type");
         PricingStrategy strategy = lookUp(pricingStrategies, pricingStrategyKey, "pricing strategy");
         return findOrder(orderId).map(order -> process.quote(order, strategy));
+    }
+
+    private PaymentProcessor paymentProcessorFor(String paymentMethod, String cardPaymentMethodId) {
+        String method = paymentMethod == null || paymentMethod.isBlank()
+                ? PAY_AT_POS
+                : paymentMethod.trim().toUpperCase();
+        if (PAY_AT_POS.equals(method)) {
+            return paymentProcessor;
+        }
+        if (PAY_BY_CARD.equals(method)) {
+            if (!cardPayments.isEnabled()) {
+                throw new IllegalArgumentException("Card payments are not set up on this server");
+            }
+            if (cardPaymentMethodId == null || cardPaymentMethodId.isBlank()) {
+                throw new IllegalArgumentException("A card is required to pay by card");
+            }
+            return cardPayments.forPaymentMethod(cardPaymentMethodId.trim());
+        }
+        throw new IllegalArgumentException("Unknown payment method: " + paymentMethod);
     }
 
     private static <T> T lookUp(Map<String, T> options, String key, String what) {

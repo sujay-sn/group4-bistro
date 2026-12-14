@@ -768,4 +768,36 @@
   .bill .pattern-tag {
     margin: 8px 0 0;
   }
+
+  /* Card payment: Stripe draws the field in its own frame; this is the box around it. */
+  .card-payment {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .card-field {
+    padding: 12px;
+    background: var(--field-bg);
+    border: 1.5px solid var(--steel-line);
+    border-radius: var(--radius);
+  }
+
+  .card-field.StripeElement--focus {
+    border-color: var(--focus);
+  }
+
+  .card-field.StripeElement--invalid {
+    border-color: var(--void-fg);
+  }
+
+  .card-payment__note {
+    font-size: var(--step--1);
+    color: var(--fg-muted);
+  }
+
+  .card-payment__error {
+    font-size: var(--step--1);
+    color: var(--void-fg);
+  }
 }

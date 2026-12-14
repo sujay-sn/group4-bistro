@@ -1,5 +1,15 @@
-import { useEffect, useState } from 'react'
-import { checkout, getOpenOrders, getOrder, getOrderTypes, getPricingStrategies, getQuote, watchKitchen } from '../api/client.js'
+import { useEffect, useRef, useState } from 'react'
+import {
+  checkout,
+  getOpenOrders,
+  getOrder,
+  getOrderTypes,
+  getPaymentOptions,
+  getPricingStrategies,
+  getQuote,
+  watchKitchen,
+} from '../api/client.js'
+import { loadStripe } from '../api/stripe.js'
 import Segmented from '../components/Segmented.jsx'
 import { Ticket, TicketLines, TicketRow } from '../components/Ticket.jsx'
 import { href, navigate } from '../router.js'
@@ -21,26 +31,56 @@ function BillRows({ bill }) {
   )
 }
 
+// The card field is drawn by Stripe inside its own frame, so it takes the page's colours from here.
+function cardFieldStyle() {
+  const root = getComputedStyle(document.documentElement)
+  const token = (name, fallback) => root.getPropertyValue(name).trim() || fallback
+  return {
+    base: {
+      color: token('--fg', '#1e2230'),
+      fontFamily: getComputedStyle(document.body).fontFamily,
+      fontSize: '16px',
+      '::placeholder': { color: token('--fg-muted', '#4f5666') },
+    },
+    invalid: { color: token('--void-fg', '#c41e3a') },
+  }
+}
+
 export default function CheckoutPage({ orderId }) {
   const [orderTypes, setOrderTypes] = useState([])
   const [strategies, setStrategies] = useState([])
+  const [paymentOptions, setPaymentOptions] = useState({ cardEnabled: false, publishableKey: null })
   const [served, setServed] = useState([])
   const [loadError, setLoadError] = useState(null)
 
   const [order, setOrder] = useState(null)
   const [orderType, setOrderType] = useState('DINE_IN')
   const [strategy, setStrategy] = useState('REGULAR')
+  const [paymentMethod, setPaymentMethod] = useState('POS')
   const [quote, setQuote] = useState(null)
   const [receipt, setReceipt] = useState(null)
+  const [paidWith, setPaidWith] = useState('POS')
   const [error, setError] = useState(null)
   const [paying, setPaying] = useState(false)
   const [lookup, setLookup] = useState('')
 
+  // Stripe's card field, shown only while paying a served order by card.
+  const cardMountRef = useRef(null)
+  const stripeRef = useRef(null)
+  const cardRef = useRef(null)
+  const [cardReady, setCardReady] = useState(false)
+  const [cardComplete, setCardComplete] = useState(false)
+  const [cardError, setCardError] = useState(null)
+
+  const servedNow = Boolean(order && order.status === 'SERVED' && !receipt)
+  const payingByCard = servedNow && paymentMethod === 'CARD'
+
   useEffect(() => {
-    Promise.all([getOrderTypes(), getPricingStrategies()])
-      .then(([types, pricing]) => {
+    Promise.all([getOrderTypes(), getPricingStrategies(), getPaymentOptions()])
+      .then(([types, pricing, payment]) => {
         setOrderTypes(types)
         setStrategies(pricing)
+        setPaymentOptions(payment)
       })
       .catch((e) => setLoadError(e.message))
   }, [])
@@ -86,11 +126,60 @@ export default function CheckoutPage({ orderId }) {
     }
   }, [order, orderType, strategy, receipt])
 
+  // Mount Stripe's card field while paying by card; take it down otherwise.
+  useEffect(() => {
+    if (!payingByCard || !paymentOptions.publishableKey) return undefined
+    let cancelled = false
+    let card = null
+    loadStripe(paymentOptions.publishableKey)
+      .then((stripe) => {
+        if (cancelled || !cardMountRef.current) return
+        card = stripe.elements().create('card', { hidePostalCode: true, style: cardFieldStyle() })
+        card.on('change', (event) => {
+          setCardComplete(event.complete)
+          setCardError(event.error ? event.error.message : null)
+        })
+        card.mount(cardMountRef.current)
+        stripeRef.current = stripe
+        cardRef.current = card
+        setCardReady(true)
+      })
+      .catch((e) => {
+        if (!cancelled) setCardError(e.message)
+      })
+    return () => {
+      cancelled = true
+      if (card) card.destroy()
+      stripeRef.current = null
+      cardRef.current = null
+      setCardReady(false)
+      setCardComplete(false)
+      setCardError(null)
+    }
+  }, [payingByCard, paymentOptions.publishableKey])
+
+  // For a card payment, Stripe turns the card into a payment method id ("pm_...") in the browser;
+  // only that id is sent to our server, which then charges it through Stripe.
+  async function cardPayment() {
+    if (!stripeRef.current || !cardRef.current) {
+      throw new Error('The card field is still loading.')
+    }
+    const { paymentMethod: card, error: cardProblem } = await stripeRef.current.createPaymentMethod({
+      type: 'card',
+      card: cardRef.current,
+    })
+    if (cardProblem) throw new Error(cardProblem.message)
+    return { paymentMethod: 'CARD', cardPaymentMethodId: card.id }
+  }
+
   async function pay() {
     setPaying(true)
     setError(null)
     try {
-      const result = await checkout(order.orderId, orderType, strategy)
+      const byCard = paymentMethod === 'CARD'
+      const payment = byCard ? await cardPayment() : {}
+      const result = await checkout(order.orderId, orderType, strategy, payment)
+      setPaidWith(byCard ? 'CARD' : 'POS')
       setReceipt(result)
       setOrder(await getOrder(order.orderId))
       refreshServed()
@@ -109,8 +198,12 @@ export default function CheckoutPage({ orderId }) {
 
   if (loadError) return <p className="page-status alert">{loadError}</p>
 
-  const servedNow = order && order.status === 'SERVED' && !receipt
   const bill = receipt ?? quote
+  const cardMissing = payingByCard && !cardComplete
+  const paymentChoices = [
+    { key: 'POS', name: 'POS terminal', detail: 'Card terminal at the counter' },
+    ...(paymentOptions.cardEnabled ? [{ key: 'CARD', name: 'Card', detail: 'Online through Stripe, test mode' }] : []),
+  ]
 
   return (
     <div className="checkout">
@@ -173,8 +266,32 @@ export default function CheckoutPage({ orderId }) {
                 value={strategy}
                 onChange={setStrategy}
               />
-              <button className="btn btn--primary btn--block btn--large" onClick={pay} disabled={paying || !quote}>
-                {paying ? 'Charging…' : quote ? `Charge ${money(quote.amountDue)}` : 'Working out the bill…'}
+              {paymentOptions.cardEnabled && (
+                <Segmented
+                  name="payment"
+                  legend="Payment"
+                  tag={<PatternTag name="Adapter" note="one interface, two payment systems" />}
+                  options={paymentChoices}
+                  value={paymentMethod}
+                  onChange={setPaymentMethod}
+                />
+              )}
+              {payingByCard && (
+                <div className="card-payment">
+                  <div className="card-field" ref={cardMountRef} />
+                  {!cardReady && !cardError && <p className="card-payment__note">Loading the secure card field…</p>}
+                  {cardError && <p className="card-payment__error">{cardError}</p>}
+                  <p className="card-payment__note">
+                    Test mode, no real money moves: card 4242 4242 4242 4242, any future date, any CVC.
+                  </p>
+                </div>
+              )}
+              <button className="btn btn--primary btn--block btn--large" onClick={pay} disabled={paying || !quote || cardMissing}>
+                {paying
+                  ? 'Charging…'
+                  : quote
+                    ? `Charge ${money(quote.amountDue)}${payingByCard ? ' by card' : ''}`
+                    : 'Working out the bill…'}
               </button>
             </section>
           )}
@@ -204,9 +321,9 @@ export default function CheckoutPage({ orderId }) {
               )}
               {receipt && (
                 <p className={receipt.payment.success ? 'ticket__approval' : 'ticket__error'}>
-                  POS terminal: {receipt.payment.message}
+                  {paidWith === 'CARD' ? 'Card (Stripe)' : 'POS terminal'}: {receipt.payment.message}
                   {receipt.payment.transactionId && ` · ${receipt.payment.transactionId}`}
-                  <PatternTag name="Adapter" note="legacy terminal" />
+                  <PatternTag name="Adapter" note={paidWith === 'CARD' ? 'Stripe API' : 'legacy terminal'} />
                 </p>
               )}
               {!servedNow && !receipt && order.status !== 'PAID' && (

@@ -117,9 +117,16 @@ export function getQuote(orderId, orderType, pricingStrategy) {
   })
 }
 
-export function checkout(orderId, orderType, pricingStrategy) {
+// Whether checkout can take cards: { cardEnabled, publishableKey }.
+export function getPaymentOptions() {
+  return request('/api/checkout/payment-options')
+}
+
+// payment is optional: { paymentMethod: 'CARD', cardPaymentMethodId: 'pm_...' } to pay by card;
+// left out, the order is paid at the POS terminal.
+export function checkout(orderId, orderType, pricingStrategy, payment = {}) {
   return request('/api/checkout', {
     method: 'POST',
-    body: JSON.stringify({ orderId, orderType, pricingStrategy }),
+    body: JSON.stringify({ orderId, orderType, pricingStrategy, ...payment }),
   })
 }

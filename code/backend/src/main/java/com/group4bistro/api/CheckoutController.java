@@ -1,6 +1,8 @@
 package com.group4bistro.api;
 
+import com.group4bistro.config.StripeConfig;
 import com.group4bistro.facade.RestaurantFacade;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,21 +21,27 @@ import java.util.List;
 public class CheckoutController {
 
     private final RestaurantFacade facade;
+    private final String publishableKey;
 
-    public CheckoutController(RestaurantFacade facade) {
+    public CheckoutController(RestaurantFacade facade,
+            @Value("${bistro.stripe.publishable-key:}") String publishableKey) {
         this.facade = facade;
+        this.publishableKey = publishableKey == null ? "" : publishableKey.trim();
     }
 
     /**
-     * POST /api/checkout prices, charges and closes a served order. Returns the
-     * receipt (a declined payment is still a receipt, with the order left SERVED),
-     * 400 for a missing id or an unknown order type or pricing strategy, 404 for
-     * an unknown order, or 409 if the order has not been served yet or is already paid.
+     * POST /api/checkout prices, charges and closes a served order, at the POS
+     * terminal or by card through Stripe. Returns the receipt (a declined payment
+     * is still a receipt, with the order left SERVED), 400 for a missing id, an
+     * unknown order type, pricing strategy or payment method, or a card payment
+     * the server cannot take, 404 for an unknown order, or 409 if the order has
+     * not been served yet or is already paid.
      */
     @PostMapping
     public ResponseEntity<?> checkout(@RequestBody CheckoutRequest request) {
         try {
-            return facade.checkout(request.orderId(), request.orderType(), request.pricingStrategy())
+            return facade.checkout(request.orderId(), request.orderType(), request.pricingStrategy(),
+                            request.paymentMethod(), request.cardPaymentMethodId())
                     .<ResponseEntity<?>>map(receipt -> ResponseEntity.ok(CheckoutMapper.toResponse(receipt)))
                     .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
                             .body(new ErrorResponse("No order with id " + request.orderId())));
@@ -67,5 +75,15 @@ public class CheckoutController {
     @GetMapping("/order-types")
     public List<OrderTypeResponse> getOrderTypes() {
         return CheckoutMapper.toOrderTypeResponses(facade.getCheckoutProcesses());
+    }
+
+    /**
+     * GET /api/checkout/payment-options says whether checkout can take cards. Cards
+     * are on only when both Stripe test keys are set on the server.
+     */
+    @GetMapping("/payment-options")
+    public PaymentOptionsResponse getPaymentOptions() {
+        boolean cardEnabled = facade.isCardPaymentEnabled() && StripeConfig.isTestPublishableKey(publishableKey);
+        return new PaymentOptionsResponse(cardEnabled, cardEnabled ? publishableKey : null);
     }
 }

@@ -67,6 +67,31 @@ public interface PaymentProcessor {
 public record PaymentResult(boolean success, String transactionId, String message) { }
 ```
 
+## Card payments through Stripe (Thejashvi owns, Adapter), final submission
+
+```java
+// The adaptee's interface: Stripe's PaymentIntents API, in Stripe's terms
+public interface StripePaymentIntents {
+    StripeIntent createAndConfirm(long amountInCents, String currency, String paymentMethodId,
+                                  String orderId, String idempotencyKey);
+}
+
+public record StripeIntent(String id, String status, String errorType, String errorMessage) { }
+
+// A second adapter for PaymentProcessor, one per card payment
+public class StripePaymentAdapter implements PaymentProcessor {
+    public StripePaymentAdapter(StripePaymentIntents stripe, String paymentMethodId);
+}
+
+public interface CardPayments {
+    boolean isEnabled();
+    PaymentProcessor forPaymentMethod(String paymentMethodId);
+    static CardPayments disabled();
+}
+```
+
+`StripeCardPayments` hands out a `StripePaymentAdapter` per card payment. In the app, `config/StripeConfig` builds it with `config/StripeRestClient` (HTTPS calls to Stripe) when `STRIPE_SECRET_KEY` holds a test key, and `CardPayments.disabled()` otherwise. The facade's two- and three-argument constructors use `CardPayments.disabled()`, so existing tests are unchanged; tests that need cards pass a `StripeCardPayments` around a stand-in `StripePaymentIntents`.
+
 ## Checkout (Thejashvi owns, Template Method, Milestone 2), implemented
 
 ```java
