@@ -1,4 +1,7 @@
 // All backend calls go through here. Vite proxies /api to http://localhost:8080.
+// Calls that move an order mark it as this screen's own move first (see lib/myMoves.js).
+
+import { markMine } from '../lib/myMoves.js'
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -44,18 +47,22 @@ export function getOrder(orderId) {
 }
 
 export function advanceOrder(orderId) {
+  markMine(orderId)
   return request(`/api/orders/${encodeURIComponent(orderId)}/advance`, { method: 'POST' })
 }
 
 export function sendToKitchen(orderId) {
+  markMine(orderId)
   return request(`/api/kitchen/orders/${encodeURIComponent(orderId)}/send`, { method: 'POST' })
 }
 
 export function cancelKitchenOrder(orderId) {
+  markMine(orderId)
   return request(`/api/kitchen/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'POST' })
 }
 
 export function undoKitchenCommand() {
+  markMine('undo')
   return request('/api/kitchen/undo', { method: 'POST' })
 }
 
@@ -125,6 +132,7 @@ export function getPaymentOptions() {
 // payment is optional: { paymentMethod: 'CARD', cardPaymentMethodId: 'pm_...' } to pay by card;
 // left out, the order is paid at the POS terminal.
 export function checkout(orderId, orderType, pricingStrategy, payment = {}) {
+  markMine(orderId)
   return request('/api/checkout', {
     method: 'POST',
     body: JSON.stringify({ orderId, orderType, pricingStrategy, ...payment }),

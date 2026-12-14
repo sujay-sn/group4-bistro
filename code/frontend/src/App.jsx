@@ -5,9 +5,11 @@ import FloorPage from './pages/FloorPage.jsx'
 import KitchenPage from './pages/KitchenPage.jsx'
 import CheckoutPage from './pages/CheckoutPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import OrderToasts from './components/OrderToasts.jsx'
 import { getCurrentStaff, logout } from './api/client.js'
 import { href, navigate, useRoute } from './router.js'
 import { roleName } from './lib/format.js'
+import { KitchenFeedProvider } from './lib/kitchenFeed.jsx'
 import { PatternLensProvider, usePatternLens } from './lib/patternLens.jsx'
 import { ScreenSettledContext } from './lib/settled.js'
 
@@ -117,52 +119,56 @@ function Shell() {
 
   const surface = page === 'menu' ? 'paper' : 'steel'
 
+  // One live kitchen connection while someone is signed in, shared by the screens and the toasts.
   return (
-    <div className={`app surface-${surface}`}>
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <header className="topbar">
-        <a className="wordmark" href={href(staff ? HOME_PAGE[staff.role] : 'menu')}>
-          Group 4 Bistro
+    <KitchenFeedProvider active={Boolean(staff)}>
+      <div className={`app surface-${surface}`}>
+        <a className="skip-link" href="#main">
+          Skip to content
         </a>
-        {staff && (
-          <nav className="mainnav" aria-label="Staff screens">
-            {visiblePages.map((p) => (
-              <a key={p.key} href={href(p.key)} className="mainnav__link" aria-current={p.key === page ? 'page' : undefined}>
-                {p.label}
-              </a>
-            ))}
-          </nav>
-        )}
-        <div className="topbar__end">
-          <a className="topbar__link" href={href('menu')} aria-current={page === 'menu' ? 'page' : undefined}>
-            Menu
+        <header className="topbar">
+          <a className="wordmark" href={href(staff ? HOME_PAGE[staff.role] : 'menu')}>
+            Group 4 Bistro
           </a>
-          <PatternsToggle />
-          {staff ? (
-            <span className="staff-chip">
-              <span className="staff-chip__role" title={`Signed in as ${staff.username}`}>
-                {roleName(staff.role)}
-              </span>
-              <button type="button" className="staff-chip__out" onClick={signOut}>
-                Sign out
-              </button>
-            </span>
-          ) : (
-            !checkingSignIn &&
-            page !== 'login' && (
-              <a className="btn btn--secondary btn--small" href={href('login')}>
-                Staff sign in
-              </a>
-            )
+          {staff && (
+            <nav className="mainnav" aria-label="Staff screens">
+              {visiblePages.map((p) => (
+                <a key={p.key} href={href(p.key)} className="mainnav__link" aria-current={p.key === page ? 'page' : undefined}>
+                  {p.label}
+                </a>
+              ))}
+            </nav>
           )}
-        </div>
-      </header>
-      <main id="main" className={`main main--${page || 'home'}`} tabIndex={-1}>
-        <ScreenSettledContext.Provider value={settled}>{content}</ScreenSettledContext.Provider>
-      </main>
-    </div>
+          <div className="topbar__end">
+            <a className="topbar__link" href={href('menu')} aria-current={page === 'menu' ? 'page' : undefined}>
+              Menu
+            </a>
+            <PatternsToggle />
+            {staff ? (
+              <span className="staff-chip">
+                <span className="staff-chip__role" title={`Signed in as ${staff.username}`}>
+                  {roleName(staff.role)}
+                </span>
+                <button type="button" className="staff-chip__out" onClick={signOut}>
+                  Sign out
+                </button>
+              </span>
+            ) : (
+              !checkingSignIn &&
+              page !== 'login' && (
+                <a className="btn btn--secondary btn--small" href={href('login')}>
+                  Staff sign in
+                </a>
+              )
+            )}
+          </div>
+        </header>
+        <main id="main" className={`main main--${page || 'home'}`} tabIndex={-1}>
+          <ScreenSettledContext.Provider value={settled}>{content}</ScreenSettledContext.Provider>
+        </main>
+        <OrderToasts staff={staff} page={page} />
+      </div>
+    </KitchenFeedProvider>
   )
 }
 

@@ -61,6 +61,8 @@ Every screen has its own address, so you can open the kitchen on a second window
 | Kitchen | `#/kitchen` | Everyone signed in: the rail with waiting timers and notes, the pass, undo |
 | Checkout | `#/checkout` or `#/checkout/ORD-1001` | Waiter, manager: the bill updates as you pick the order type and pricing, before you charge it at the POS terminal or by card |
 
+When an order moves on another screen, a small slip pops up in the corner for whoever has the next move: the chef hears about new tickets, the waiter hears when food is cooking, ready at the pass or cancelled, and the manager hears everything, including when a table is served and paid. Your own moves aren't announced back to you. Try it with the waiter in one window and the chef in another (a private window keeps the two sign-ins apart).
+
 The **Patterns** switch in the top bar (or the `P` key) labels each part of the screen with the design pattern behind it, for presenting the project.
 
 **Signing in**
@@ -110,7 +112,7 @@ Everything except the menu and `/api/auth` needs a signed-in user (401 otherwise
 | GET | `/api/orders/add-ons` | The add-ons with their codes and prices |
 | POST | `/api/orders/{orderId}/advance` | Move an order to its next status, up to SERVED (a served order becomes PAID only through checkout). Each order carries `nextStep` and `nextStepRoles`: the kitchen (chef, manager) starts cooking and marks ready, the floor (waiter, manager) serves. 404 for an unknown order, 403 with a reason when your role may not make this move, 409 with a reason when its current status doesn't allow the move (for example, before it has been sent to the kitchen) |
 | GET | `/api/kitchen/queue` | Orders currently in the kitchen, with their notes, when each was sent, and each item's add-ons as separate lines |
-| GET | `/api/kitchen/stream` | Live kitchen updates as Server-Sent Events; the first event carries the current queue |
+| GET | `/api/kitchen/stream` | Live kitchen updates as Server-Sent Events, including when an order is paid; the first event carries the current queue |
 | POST | `/api/kitchen/orders/{orderId}/send` | Send a placed order to the kitchen; 404 if the order doesn't exist, 409 with a reason if it's already in the kitchen or no longer placed |
 | POST | `/api/kitchen/orders/{orderId}/cancel` | Cancel an order in the kitchen; 404 if it isn't there, 409 with a reason if its status doesn't allow a cancel |
 | POST | `/api/kitchen/undo` | Undo the most recent kitchen command; 409 with a reason if it can no longer be undone |
@@ -164,7 +166,7 @@ backend/src/main/java/com/group4bistro/
   demo/                startup console demo
 frontend/src/
   pages/        one file per screen
-  components/   the ticket, the state stamp, option groups, the menu tree
+  components/   the ticket, the state stamp, option groups, the menu tree, order toasts
   styles/       design tokens, then base, component and page styles
-  lib/  api/    formatting, the pattern lens, the API client
+  lib/  api/    formatting, the pattern lens, the shared live feed, toast rules, the API client
 ```

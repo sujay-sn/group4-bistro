@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getAddOns, getMenu, getOpenOrders, placeOrder, sendToKitchen, watchKitchen } from '../api/client.js'
+import { getAddOns, getMenu, getOpenOrders, placeOrder, sendToKitchen } from '../api/client.js'
 import { Ticket, TicketLines, TicketNote, TicketRow } from '../components/Ticket.jsx'
 import { href } from '../router.js'
 import { money } from '../lib/format.js'
@@ -70,11 +70,11 @@ export default function TakeOrderPage() {
   }, [])
 
   // Open orders mark which tables are busy; the kitchen stream keeps them current.
+  const refreshTables = () => getOpenOrders().then(setOpenOrders).catch(() => {})
   useEffect(() => {
-    const refresh = () => getOpenOrders().then(setOpenOrders).catch(() => {})
-    refresh()
-    return watchKitchen({ onUpdate: refresh, onConnectionChange: () => {} })
+    refreshTables()
   }, [])
+  useKitchenFeed(refreshTables)
 
   if (loadError) return <p className="page-status alert">{loadError}</p>
   if (!menu) return <p className="page-status">Loading the menu…</p>

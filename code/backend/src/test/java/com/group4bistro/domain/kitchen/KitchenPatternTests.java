@@ -125,6 +125,17 @@ public class KitchenPatternTests {
         assertEquals(1, waiter.getMessages().size());
     }
 
+    @Test
+    public void observersHearAboutAPaidOrderThatHasLeftTheKitchen() {
+        WaiterNotifier waiter = new WaiterNotifier();
+        kitchen.attach(waiter);
+        kitchen.orderPaid(orderA);
+        kitchen.detach(waiter);
+
+        assertEquals(List.of("Waiter, table 5: order ORD-1 is paid"), waiter.getMessages());
+        assertTrue(kitchen.getActiveTickets().isEmpty());
+    }
+
     private void sendAll(Order... orders) {
         for (Order order : orders) {
             kitchen.execute(new SendToKitchenCommand(kitchen, order));

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { advanceOrder, cancelKitchenOrder, undoKitchenCommand, watchKitchen } from '../api/client.js'
+import { advanceOrder, cancelKitchenOrder, undoKitchenCommand } from '../api/client.js'
 import { Ticket, TicketLines, TicketNote } from '../components/Ticket.jsx'
 import { elapsed, minutesSince } from '../lib/format.js'
 import { canMakeNextStep, nextStepLabel, waitingFor } from '../lib/orders.js'
+import { useKitchenFeed } from '../lib/kitchenFeed.jsx'
 import { PatternTag } from '../lib/patternLens.jsx'
 import { useNow } from '../lib/useNow.js'
 
@@ -95,7 +96,6 @@ function RailTicket({ ticket, staff, busy, onAdvance, onCancel, now }) {
 
 export default function KitchenPage({ staff }) {
   const [tickets, setTickets] = useState(null)
-  const [live, setLive] = useState(false)
   const [updates, setUpdates] = useState([])
   const [lastCommand, setLastCommand] = useState(null)
   const [busy, setBusy] = useState(null)
@@ -103,24 +103,18 @@ export default function KitchenPage({ staff }) {
   const nextUpdateKey = useRef(0)
   const now = useNow(1000)
 
-  // Open the live stream once; every message carries the whole queue, so the rail just redraws from it.
-  useEffect(() => {
-    return watchKitchen({
-      onUpdate: (update) => {
-        setTickets(update.orders)
-        setLive(true)
-        const command = commandFrom(update)
-        if (command !== undefined) setLastCommand(command)
-        const text = describe(update)
-        if (text) {
-          nextUpdateKey.current += 1
-          const entry = { key: nextUpdateKey.current, text, at: new Date() }
-          setUpdates((earlier) => [entry, ...earlier].slice(0, 8))
-        }
-      },
-      onConnectionChange: setLive,
-    })
-  }, [])
+  // Every message from the live stream carries the whole queue, so the rail just redraws from it.
+  const live = useKitchenFeed((update) => {
+    setTickets(update.orders)
+    const command = commandFrom(update)
+    if (command !== undefined) setLastCommand(command)
+    const text = describe(update)
+    if (text) {
+      nextUpdateKey.current += 1
+      const entry = { key: nextUpdateKey.current, text, at: new Date() }
+      setUpdates((earlier) => [entry, ...earlier].slice(0, 8))
+    }
+  })
 
   // Runs one kitchen action. No reload afterwards: the stream brings the new queue.
   async function run(key, action) {

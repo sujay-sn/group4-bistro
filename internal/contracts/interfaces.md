@@ -43,7 +43,7 @@ public interface OrderObserver {
     void update(Order order, OrderEvent event);
 }
 
-public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED, SEND_UNDONE, CANCEL_UNDONE, STATUS_CHANGED }
+public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED, SEND_UNDONE, CANCEL_UNDONE, STATUS_CHANGED, PAID }
 ```
 
 `Kitchen` is a Singleton: everyone gets it through `Kitchen.getInstance()`; the constructor is private. `getSentAt(orderId)` returns when an order in the kitchen was sent (an undone cancel keeps the original time). Tests call `Kitchen.getInstance().reset()` in `@BeforeEach` to start with an empty kitchen.

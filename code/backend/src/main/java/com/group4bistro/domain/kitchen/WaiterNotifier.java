@@ -24,6 +24,7 @@ public class WaiterNotifier implements OrderObserver {
             case CANCEL_UNDONE -> "cancel of order " + order.getId()
                 + " was reversed, it is cooking again";
             case STATUS_CHANGED -> "order " + order.getId() + " is now " + order.getState().getName();
+            case PAID -> "order " + order.getId() + " is paid";
         };
         messages.add("Waiter, table " + order.getTableNumber() + ": " + text);
     }
