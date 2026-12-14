@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { advanceOrder, cancelKitchenOrder, undoKitchenCommand, watchKitchen } from '../api/client.js'
-
-// The kitchen's own next step for an order. READY orders wait for the waiter to serve them.
-const NEXT_STEP = { PLACED: 'Start cooking', PREPARING: 'Mark ready' }
+import { Ticket, TicketLines, TicketNote } from '../components/Ticket.jsx'
+import { elapsed, minutesSince } from '../lib/format.js'
+import { canMakeNextStep, nextStepLabel, waitingFor } from '../lib/orders.js'
+import { PatternTag } from '../lib/patternLens.jsx'
+import { useNow } from '../lib/useNow.js'
 
 // Roles the backend lets cancel an order.
 const CAN_CANCEL = ['CHEF', 'MANAGER']
+
+// A ticket that has waited this long gets a red timer.
+const LATE_AFTER_MINUTES = 10
 
 // One readable line for each kind of kitchen event.
 function describe(update) {
@@ -25,13 +30,78 @@ function describe(update) {
   }
 }
 
+// The kitchen's undo reverses its most recent command. Sends and cancels are commands; status
+// changes are not. After an undo the command beneath is unknown here, so the label goes generic.
+function commandFrom(update) {
+  if (update.event === 'SENT_TO_KITCHEN') return `send ${update.orderId}`
+  if (update.event === 'CANCELLED') return `cancel ${update.orderId}`
+  if (update.event === 'SEND_UNDONE' || update.event === 'CANCEL_UNDONE') return null
+  return undefined
+}
+
+function RailTicket({ ticket, staff, busy, onAdvance, onCancel, now }) {
+  const [confirming, setConfirming] = useState(false)
+  const mayAdvance = canMakeNextStep(ticket, staff) && ticket.status !== 'READY'
+  const mayCancel = staff && CAN_CANCEL.includes(staff.role)
+  const waited = elapsed(ticket.sentAt, now)
+  const late = minutesSince(ticket.sentAt, now) >= LATE_AFTER_MINUTES
+
+  // Asking twice is the confirmation; the question goes away on its own after a few seconds.
+  useEffect(() => {
+    if (!confirming) return undefined
+    const timer = setTimeout(() => setConfirming(false), 4000)
+    return () => clearTimeout(timer)
+  }, [confirming])
+
+  return (
+    <Ticket
+      variant="rail"
+      table={ticket.tableNumber}
+      orderId={ticket.orderId}
+      status={ticket.status}
+      corner={
+        waited && (
+          <span className={`ticket__timer${late ? ' is-late' : ''}`} title="Time since it reached the kitchen">
+            {waited}
+          </span>
+        )
+      }
+      footer={
+        <>
+          {mayAdvance ? (
+            <button className="btn btn--primary btn--block" disabled={busy} onClick={() => onAdvance(ticket.orderId)}>
+              {nextStepLabel(ticket)}
+            </button>
+          ) : (
+            ticket.nextStep && <p className="ticket__waiting">{waitingFor(ticket)}</p>
+          )}
+          {mayCancel && (
+            <button
+              className={`btn btn--quiet btn--danger btn--small${confirming ? ' is-confirming' : ''}`}
+              disabled={busy}
+              onClick={() => (confirming ? onCancel(ticket.orderId) : setConfirming(true))}
+            >
+              {confirming ? 'Tap again to cancel' : 'Cancel order'}
+            </button>
+          )}
+        </>
+      }
+    >
+      <TicketLines lines={ticket.lines} />
+      <TicketNote>{ticket.notes}</TicketNote>
+    </Ticket>
+  )
+}
+
 export default function KitchenPage({ staff }) {
   const [tickets, setTickets] = useState(null)
   const [live, setLive] = useState(false)
   const [updates, setUpdates] = useState([])
+  const [lastCommand, setLastCommand] = useState(null)
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
   const nextUpdateKey = useRef(0)
+  const now = useNow(1000)
 
   // Open the live stream once; every message carries the whole queue, so the rail just redraws from it.
   useEffect(() => {
@@ -39,11 +109,13 @@ export default function KitchenPage({ staff }) {
       onUpdate: (update) => {
         setTickets(update.orders)
         setLive(true)
+        const command = commandFrom(update)
+        if (command !== undefined) setLastCommand(command)
         const text = describe(update)
         if (text) {
           nextUpdateKey.current += 1
           const entry = { key: nextUpdateKey.current, text, at: new Date() }
-          setUpdates((earlier) => [entry, ...earlier].slice(0, 6))
+          setUpdates((earlier) => [entry, ...earlier].slice(0, 8))
         }
       },
       onConnectionChange: setLive,
@@ -64,90 +136,98 @@ export default function KitchenPage({ staff }) {
   }
 
   if (tickets === null) {
-    return <p className="muted">Connecting to the kitchen. If this stays, check the backend is running on port 8080.</p>
+    return <p className="page-status">Connecting to the kitchen. If this doesn't clear, start the backend on port 8080.</p>
   }
 
-  const canCancel = staff && CAN_CANCEL.includes(staff.role)
+  const onRail = tickets.filter((t) => t.status !== 'READY')
+  const atPass = tickets.filter((t) => t.status === 'READY')
+  const ticketProps = (ticket) => ({
+    ticket,
+    staff,
+    now,
+    busy: busy !== null,
+    onAdvance: (id) => run(id, () => advanceOrder(id)),
+    onCancel: (id) => run(id, () => cancelKitchenOrder(id)),
+  })
 
   return (
-    <section className="kitchen">
-      <div className="kitchen-head">
+    <div className="kitchen">
+      <div className="page-head">
         <div>
-          <h1>Kitchen</h1>
-          <p className="muted">Orders appear here the moment they are sent, oldest first.</p>
+          <h1 className="page-title">
+            Kitchen <PatternTag name="Singleton" note="one shared kitchen" />
+          </h1>
+          <p className="page-lede">Oldest ticket on the left. New orders arrive on their own.</p>
         </div>
-        <div className="kitchen-tools">
-          <span className={live ? 'live on' : 'live'}>{live ? 'Live' : 'Reconnecting'}</span>
-          <button className="nav-btn" onClick={() => run('undo', undoKitchenCommand)} disabled={busy !== null}>
-            {busy === 'undo' ? 'Undoing...' : 'Undo last action'}
+        <div className="page-head__tools">
+          <span className={`live${live ? ' is-on' : ''}`} role="status">
+            {live ? 'Live' : 'Reconnecting'}
+            <PatternTag name="Observer" />
+          </span>
+          <button className="btn btn--secondary" onClick={() => run('undo', undoKitchenCommand)} disabled={busy !== null}>
+            {lastCommand ? `Undo ${lastCommand}` : 'Undo last action'}
           </button>
+          <PatternTag name="Command" note="undoable" />
         </div>
       </div>
 
-      {error && <p className="error">{error}</p>}
-
-      {tickets.length === 0 ? (
-        <p className="kitchen-empty muted">No orders in the kitchen. New ones show up here on their own.</p>
-      ) : (
-        <ol className="ticket-rail">
-          {tickets.map((ticket) => {
-            const status = ticket.status.toLowerCase()
-            const next = NEXT_STEP[ticket.status]
-            return (
-              <li key={ticket.orderId} className={`kitchen-ticket ticket-${status}`}>
-                <div className="ticket-top">
-                  <span className="ticket-table">Table {ticket.tableNumber}</span>
-                  <span className={`status status-${status}`}>{ticket.status}</span>
-                </div>
-                <span className="muted small">{ticket.orderId}</span>
-                <ul className="ticket-items">
-                  {ticket.items.map((item, index) => (
-                    <li key={index}>{item}</li>
-                  ))}
-                </ul>
-                <div className="ticket-actions">
-                  {next ? (
-                    <button
-                      className="primary-btn"
-                      disabled={busy !== null}
-                      onClick={() => run(ticket.orderId, () => advanceOrder(ticket.orderId))}
-                    >
-                      {busy === ticket.orderId ? 'Saving...' : next}
-                    </button>
-                  ) : (
-                    <span className="muted small">Ready for the waiter to serve</span>
-                  )}
-                  {canCancel && (
-                    <button
-                      className="nav-btn danger"
-                      disabled={busy !== null}
-                      onClick={() => run(ticket.orderId, () => cancelKitchenOrder(ticket.orderId))}
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
       )}
 
-      <div className="kitchen-updates">
-        <h2>Latest updates</h2>
+      <div className="kitchen__floor">
+        <section className="rail" aria-label="Tickets being cooked">
+          <h2 className="visually-hidden">On the rail</h2>
+          {onRail.length === 0 ? (
+            <p className="empty">Nothing to cook. Tickets appear here as soon as a waiter sends them.</p>
+          ) : (
+            <ol className="rail__tickets">
+              {onRail.map((ticket) => (
+                <li key={ticket.orderId}>
+                  <RailTicket {...ticketProps(ticket)} />
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section className="pass" aria-labelledby="pass-title">
+          <h2 id="pass-title" className="pass__title">
+            The pass
+          </h2>
+          {atPass.length === 0 ? (
+            <p className="empty empty--pass">Ready plates wait here for the waiter.</p>
+          ) : (
+            <ol className="pass__tickets">
+              {atPass.map((ticket) => (
+                <li key={ticket.orderId}>
+                  <RailTicket {...ticketProps(ticket)} />
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
+
+      <section className="ticker" aria-label="Latest kitchen updates">
+        <h2 className="ticker__title">Latest</h2>
         {updates.length === 0 ? (
-          <p className="muted small">Changes made on any screen show up here as they happen.</p>
+          <p className="ticker__empty">Changes from any screen show up here as they happen.</p>
         ) : (
-          <ul>
+          <ol className="ticker__list">
             {updates.map((update) => (
               <li key={update.key}>
-                <span>{update.text}</span>
-                <span className="muted small update-time">{update.at.toLocaleTimeString()}</span>
+                <time className="ticker__time">
+                  {update.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </time>{' '}
+                {update.text}
               </li>
             ))}
-          </ul>
+          </ol>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   )
 }

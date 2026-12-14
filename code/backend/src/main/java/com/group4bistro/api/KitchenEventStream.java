@@ -86,7 +86,7 @@ public class KitchenEventStream implements OrderObserver {
     }
 
     private List<KitchenTicketResponse> currentQueue() {
-        return KitchenMapper.toResponse(facade.getKitchenQueue()).orders();
+        return KitchenMapper.toResponse(facade.getKitchenQueue(), facade::getSentAt).orders();
     }
 
     private void send(SseEmitter connection, KitchenStreamEvent update) {

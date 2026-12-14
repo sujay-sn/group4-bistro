@@ -19,6 +19,8 @@ public interface OrderItem {
 // Milestone 2 (State pattern); the contract is already in place
 public interface OrderState {
     String getName();
+    Optional<String> getNextStep();        // e.g. "start cooking"; empty when no plain advance is allowed
+    Set<StaffRole> getAdvanceRoles();      // who may advance out of this status; empty when no plain advance is allowed
     void advance(Order order);
     void cancel(Order order);
     void pay(Order order);   // only a SERVED order allows it; checkout calls it
@@ -44,7 +46,7 @@ public interface OrderObserver {
 public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED, SEND_UNDONE, CANCEL_UNDONE, STATUS_CHANGED }
 ```
 
-`Kitchen` is a Singleton: everyone gets it through `Kitchen.getInstance()`; the constructor is private. Tests call `Kitchen.getInstance().reset()` in `@BeforeEach` to start with an empty kitchen.
+`Kitchen` is a Singleton: everyone gets it through `Kitchen.getInstance()`; the constructor is private. `getSentAt(orderId)` returns when an order in the kitchen was sent (an undone cancel keeps the original time). Tests call `Kitchen.getInstance().reset()` in `@BeforeEach` to start with an empty kitchen.
 
 ## Pricing (Thejashvi owns)
 
@@ -71,6 +73,7 @@ public record PaymentResult(boolean success, String transactionId, String messag
 public abstract class CheckoutProcess {
     public CheckoutProcess(PaymentProcessor paymentProcessor);
     public final Receipt checkout(Order order, PricingStrategy pricing);   // the template method
+    public final Quote quote(Order order, PricingStrategy pricing);        // the same steps up to, not including, payment
     public abstract String getOrderTypeName();                            // "Dine-in", "Takeout"
     public abstract String getChargeDescription();                        // "Service charge (10%)", "Packaging fee"
     public abstract double orderTypeCharge(double amountAfterPricing);
@@ -79,6 +82,10 @@ public abstract class CheckoutProcess {
 public record Receipt(String orderId, String orderType, double subtotal, String pricingStrategy,
                       double afterPricing, String chargeDescription, double orderTypeCharge,
                       double amountDue, PaymentResult payment, String status) { }
+
+public record Quote(String orderId, String orderType, double subtotal, String pricingStrategy,
+                    double afterPricing, String chargeDescription, double orderTypeCharge,
+                    double amountDue) { }
 ```
 
 `checkout(...)` always runs the same steps: refuse an order that is not `SERVED` (nothing is charged), subtotal, pricing strategy, order-type charge, pay through the `PaymentProcessor`, `order.advance()` to `PAID` if the payment was approved, receipt. `DineInCheckout` (10% service charge) and `TakeoutCheckout` (flat 1.00 packaging fee) fill in only the three abstract steps. It takes a `PaymentProcessor` in its constructor, so it uses the Adapter without knowing about the legacy terminal. The facade exposes it as `checkout(orderId, orderType, pricingStrategyKey)` returning `Optional<Receipt>` and saves the order afterwards.

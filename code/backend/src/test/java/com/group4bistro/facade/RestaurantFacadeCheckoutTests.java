@@ -1,5 +1,6 @@
 package com.group4bistro.facade;
 
+import com.group4bistro.domain.checkout.Quote;
 import com.group4bistro.domain.checkout.Receipt;
 import com.group4bistro.domain.kitchen.Kitchen;
 import com.group4bistro.domain.order.Order;
@@ -75,5 +76,24 @@ public class RestaurantFacadeCheckoutTests {
     @Test
     public void orderTypesAreListedForTheCheckoutScreen() {
         assertEquals(List.of("DINE_IN", "TAKEOUT"), List.copyOf(facade.getCheckoutProcesses().keySet()));
+    }
+
+    @Test
+    public void quoteShowsTheBillWithoutPaying() {
+        Order order = servedOrder();
+        Quote quote = facade.quote(order.getId(), "DINE_IN", "HAPPY_HOUR").orElseThrow();
+        assertEquals(28.25, quote.subtotal(), 0.001);
+        assertEquals(22.60, quote.afterPricing(), 0.001);
+        assertEquals(2.26, quote.orderTypeCharge(), 0.001);
+        assertEquals(24.86, quote.amountDue(), 0.001);
+        assertEquals("SERVED", facade.findOrder(order.getId()).orElseThrow().getState().getName());
+        Receipt receipt = facade.checkout(order.getId(), "DINE_IN", "HAPPY_HOUR").orElseThrow();
+        assertEquals(quote.amountDue(), receipt.amountDue(), 0.001);
+    }
+
+    @Test
+    public void quoteRefusesAnOrderThatIsNotServed() {
+        Order order = facade.placeOrder(3, "", "", List.of(new OrderLine("B401", List.of())));
+        assertThrows(IllegalStateException.class, () -> facade.quote(order.getId(), "TAKEOUT", "REGULAR"));
     }
 }

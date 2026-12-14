@@ -1,22 +1,40 @@
 import { useEffect, useState } from 'react'
-import { checkout, getOrder, getOrderTypes, getPricingStrategies } from '../api/client.js'
+import { checkout, getOpenOrders, getOrder, getOrderTypes, getPricingStrategies, getQuote, watchKitchen } from '../api/client.js'
+import Segmented from '../components/Segmented.jsx'
+import { Ticket, TicketLines, TicketRow } from '../components/Ticket.jsx'
+import { href, navigate } from '../router.js'
+import { amount, money } from '../lib/format.js'
+import { PatternTag } from '../lib/patternLens.jsx'
 
-function money(amount) {
-  return `$${amount.toFixed(2)}`
+// The bill's lines in the order the checkout template works them out: subtotal, pricing
+// strategy, order-type charge, amount due. Works for a quote (before paying) and a receipt.
+function BillRows({ bill }) {
+  const discount = bill.subtotal - bill.afterPricing
+  return (
+    <div className="bill">
+      <TicketRow label="Subtotal" value={amount(bill.subtotal)} />
+      <TicketRow label={bill.pricingStrategy} value={discount > 0 ? `−${amount(discount)}` : amount(0)} />
+      <TicketRow label={bill.chargeDescription} value={`+${amount(bill.orderTypeCharge)}`} />
+      <TicketRow label="Amount due" value={money(bill.amountDue)} strong />
+      <PatternTag name="Template Method" note="same steps, every checkout" />
+    </div>
+  )
 }
 
-export default function CheckoutPage() {
+export default function CheckoutPage({ orderId }) {
   const [orderTypes, setOrderTypes] = useState([])
   const [strategies, setStrategies] = useState([])
+  const [served, setServed] = useState([])
   const [loadError, setLoadError] = useState(null)
 
-  const [orderIdInput, setOrderIdInput] = useState('')
   const [order, setOrder] = useState(null)
   const [orderType, setOrderType] = useState('DINE_IN')
   const [strategy, setStrategy] = useState('REGULAR')
+  const [quote, setQuote] = useState(null)
   const [receipt, setReceipt] = useState(null)
   const [error, setError] = useState(null)
-  const [busy, setBusy] = useState(false)
+  const [paying, setPaying] = useState(false)
+  const [lookup, setLookup] = useState('')
 
   useEffect(() => {
     Promise.all([getOrderTypes(), getPricingStrategies()])
@@ -27,154 +45,187 @@ export default function CheckoutPage() {
       .catch((e) => setLoadError(e.message))
   }, [])
 
-  async function findOrder(e) {
-    e.preventDefault()
-    const orderId = orderIdInput.trim().toUpperCase()
-    if (!orderId) return
-    setBusy(true)
-    setError(null)
-    setReceipt(null)
-    try {
-      setOrder(await getOrder(orderId))
-    } catch (err) {
-      setOrder(null)
-      setError(err.status === 404 ? `No order with id ${orderId}.` : err.message)
-    } finally {
-      setBusy(false)
-    }
+  function refreshServed() {
+    return getOpenOrders()
+      .then((open) => setServed(open.filter((o) => o.status === 'SERVED')))
+      .catch(() => {})
   }
 
+  // Served orders are the ones ready to pay; the kitchen stream says when one is served.
+  useEffect(() => {
+    refreshServed()
+    return watchKitchen({ onUpdate: refreshServed, onConnectionChange: () => {} })
+  }, [])
+
+  // The order in the address is the one being checked out.
+  useEffect(() => {
+    setReceipt(null)
+    setQuote(null)
+    setError(null)
+    if (!orderId) {
+      setOrder(null)
+      return
+    }
+    getOrder(orderId)
+      .then(setOrder)
+      .catch((e) => {
+        setOrder(null)
+        setError(e.status === 404 ? `There's no order ${orderId}. Check the number on the ticket.` : e.message)
+      })
+  }, [orderId])
+
+  // Re-price whenever the order type or pricing changes, so the bill shows what each choice does.
+  useEffect(() => {
+    if (!order || order.status !== 'SERVED' || receipt) return
+    let current = true
+    getQuote(order.orderId, orderType, strategy)
+      .then((q) => current && setQuote(q))
+      .catch((e) => current && setError(e.message))
+    return () => {
+      current = false
+    }
+  }, [order, orderType, strategy, receipt])
+
   async function pay() {
-    setBusy(true)
+    setPaying(true)
     setError(null)
     try {
       const result = await checkout(order.orderId, orderType, strategy)
       setReceipt(result)
       setOrder(await getOrder(order.orderId))
-    } catch (err) {
-      setError(err.message)
+      refreshServed()
+    } catch (e) {
+      setError(e.message)
     } finally {
-      setBusy(false)
+      setPaying(false)
     }
   }
 
-  if (loadError) return <p className="error">{loadError}</p>
+  function findOrder(e) {
+    e.preventDefault()
+    const id = lookup.trim().toUpperCase()
+    if (id) navigate('checkout', id)
+  }
 
-  const served = order && order.status === 'SERVED'
+  if (loadError) return <p className="page-status alert">{loadError}</p>
+
+  const servedNow = order && order.status === 'SERVED' && !receipt
+  const bill = receipt ?? quote
 
   return (
-    <section className="checkout">
-      <h1>Checkout</h1>
-      <p className="muted">Look up a served order, pick dine-in or takeout and a pricing option, then pay through the POS.</p>
+    <div className="checkout">
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Checkout</h1>
+          <p className="page-lede">Pick a served table, choose how they're paying, and the bill updates before you charge it.</p>
+        </div>
+      </div>
 
-      <form className="checkout-lookup" onSubmit={findOrder}>
-        <input
-          value={orderIdInput}
-          onChange={(e) => setOrderIdInput(e.target.value)}
-          placeholder="Order id, e.g. ORD-1001"
-          aria-label="Order id"
-        />
-        <button className="nav-btn active" type="submit" disabled={busy}>
-          Find order
-        </button>
-      </form>
-      {error && <p className="error">{error}</p>}
-
-      {order && (
-        <div className="card">
-          <div className="order-card-top">
-            <span className="item-name">
-              {order.orderId} · Table {order.tableNumber}
-              {order.customerName && ` · ${order.customerName}`}
-            </span>
-            <span className={`status status-${order.status.toLowerCase()}`}>{order.status}</span>
-          </div>
-          <ul className="order-items">
-            {order.items.map((item, index) => (
-              <li key={index}>
-                <span>{item.description}</span>
-                <span>{money(item.price)}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="ticket-total">
-            <span>Subtotal</span>
-            <span>{money(order.subtotal)}</span>
-          </div>
-
-          {!served && order.status !== 'PAID' && (
-            <p className="muted">This order is {order.status}. It can be checked out once it has been served.</p>
-          )}
-
-          {served && (
-            <>
-              <h2>Order type</h2>
-              <div className="option-grid">
-                {orderTypes.map((type) => (
-                  <button
-                    key={type.key}
-                    type="button"
-                    className={orderType === type.key ? 'option on' : 'option'}
-                    onClick={() => setOrderType(type.key)}
-                  >
-                    <span className="item-name">{type.name}</span>
-                    <span className="muted small">{type.chargeDescription}</span>
-                  </button>
+      <div className="checkout__grid">
+        <div className="checkout__controls">
+          <section className="panel" aria-labelledby="served-title">
+            <h2 id="served-title" className="panel__title">
+              Ready to pay
+            </h2>
+            {served.length === 0 ? (
+              <p className="empty">No served tables yet. Orders appear here once they're marked served.</p>
+            ) : (
+              <ul className="pick-list">
+                {served.map((o) => (
+                  <li key={o.orderId}>
+                    <a className="pick-list__item" href={href('checkout', o.orderId)} aria-current={o.orderId === orderId ? 'true' : undefined}>
+                      <span className="pick-list__table">Table {o.tableNumber}</span>
+                      <span className="pick-list__id">{o.orderId}</span>
+                      <span className="num">{money(o.subtotal)}</span>
+                    </a>
+                  </li>
                 ))}
-              </div>
-
-              <h2>Pricing</h2>
-              <div className="option-grid">
-                {strategies.map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    className={strategy === option.key ? 'option on' : 'option'}
-                    onClick={() => setStrategy(option.key)}
-                  >
-                    <span className="item-name">{option.name}</span>
+              </ul>
+            )}
+            <form className="lookup" onSubmit={findOrder}>
+              <label className="field">
+                <span className="field__label">Or find an order by number</span>
+                <span className="lookup__row">
+                  <input className="field__input" value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="ORD-1001" />
+                  <button className="btn btn--secondary" type="submit">
+                    Find
                   </button>
-                ))}
-              </div>
+                </span>
+              </label>
+            </form>
+          </section>
 
-              <button className="primary-btn" onClick={pay} disabled={busy}>
-                {busy ? 'Paying...' : 'Pay'}
+          {servedNow && (
+            <section className="panel" aria-label="Payment options">
+              <Segmented
+                name="orderType"
+                legend="Order type"
+                tag={<PatternTag name="Template Method" note="subclass per type" />}
+                options={orderTypes.map((t) => ({ key: t.key, name: t.name, detail: t.chargeDescription }))}
+                value={orderType}
+                onChange={setOrderType}
+              />
+              <Segmented
+                name="pricing"
+                legend="Pricing"
+                tag={<PatternTag name="Strategy" />}
+                options={strategies.map((s) => ({ key: s.key, name: s.name }))}
+                value={strategy}
+                onChange={setStrategy}
+              />
+              <button className="btn btn--primary btn--block btn--large" onClick={pay} disabled={paying || !quote}>
+                {paying ? 'Charging…' : quote ? `Charge ${money(quote.amountDue)}` : 'Working out the bill…'}
               </button>
-            </>
+            </section>
+          )}
+
+          {error && (
+            <p className="alert" role="alert">
+              {error}
+            </p>
           )}
         </div>
-      )}
 
-      {receipt && (
-        <div className="card receipt">
-          <h2>
-            Receipt · {receipt.orderType} · {receipt.orderId}
-          </h2>
-          <ul className="receipt-lines">
-            <li>
-              <span>Subtotal</span>
-              <span>{money(receipt.subtotal)}</span>
-            </li>
-            <li>
-              <span>{receipt.pricingStrategy}</span>
-              <span>{money(receipt.afterPricing)}</span>
-            </li>
-            <li>
-              <span>{receipt.chargeDescription}</span>
-              <span>+{money(receipt.orderTypeCharge)}</span>
-            </li>
-            <li className="receipt-total">
-              <span>Amount due</span>
-              <span>{money(receipt.amountDue)}</span>
-            </li>
-          </ul>
-          <p className={receipt.payment.success ? 'receipt-paid' : 'error'}>
-            {receipt.payment.success
-              ? `Paid: ${receipt.payment.message} (${receipt.payment.transactionId}). The order is now ${receipt.status}.`
-              : `${receipt.payment.message}. The order is still ${receipt.status}.`}
-          </p>
+        <div className="checkout__receipt">
+          {order ? (
+            <Ticket
+              variant="receipt"
+              table={order.tableNumber}
+              orderId={order.orderId}
+              status={receipt || order.status === 'PAID' ? order.status : null}
+              corner={order.customerName && <span className="ticket__guest">{order.customerName}</span>}
+            >
+              <TicketLines lines={order.items} prices />
+              <hr className="ticket__rule" />
+              {bill ? (
+                <BillRows bill={bill} />
+              ) : (
+                <TicketRow label="Subtotal" value={amount(order.subtotal)} />
+              )}
+              {receipt && (
+                <p className={receipt.payment.success ? 'ticket__approval' : 'ticket__error'}>
+                  POS terminal: {receipt.payment.message}
+                  {receipt.payment.transactionId && ` · ${receipt.payment.transactionId}`}
+                  <PatternTag name="Adapter" note="legacy terminal" />
+                </p>
+              )}
+              {!servedNow && !receipt && order.status !== 'PAID' && (
+                <p className="ticket__waiting">
+                  This order is {order.status.toLowerCase()}. It can be checked out once it's served.
+                </p>
+              )}
+              {!receipt && order.status === 'PAID' && <p className="ticket__waiting">Already paid.</p>}
+            </Ticket>
+          ) : (
+            <p className="empty empty--receipt">Pick a table on the left to see its bill.</p>
+          )}
+          {receipt && receipt.payment.success && (
+            <a className="btn btn--secondary btn--block" href={href('checkout')}>
+              Next table
+            </a>
+          )}
         </div>
-      )}
-    </section>
+      </div>
+    </div>
   )
 }

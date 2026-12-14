@@ -1,79 +1,93 @@
 import { useState } from 'react'
 import { login } from '../api/client.js'
 
-const DEMO_ACCOUNTS = [
-  { username: 'waiter', password: 'waiter123', can: 'take orders and check them out' },
-  { username: 'chef', password: 'chef123', can: 'cancel and undo kitchen orders' },
-  { username: 'manager', password: 'manager123', can: 'do everything' },
+// The demo accounts: one per role. Signing in as one is a single click.
+const ROLES = [
+  { username: 'waiter', password: 'waiter123', name: 'Waiter', does: 'Takes orders, serves them and checks tables out.' },
+  { username: 'chef', password: 'chef123', name: 'Chef', does: 'Cooks from the rail, marks plates ready, cancels and undoes.' },
+  { username: 'manager', password: 'manager123', name: 'Manager', does: 'Can do everything on every screen.' },
 ]
 
-export default function LoginPage({ onSignedIn }) {
+export default function LoginPage({ onSignedIn, reason }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(null)
 
-  async function submit(e) {
-    e.preventDefault()
-    if (!username || !password) {
-      setError('Enter a username and password.')
-      return
-    }
-    setBusy(true)
+  async function signIn(name, secret, key) {
+    setBusy(key)
     setError(null)
     try {
-      onSignedIn(await login(username, password))
+      onSignedIn(await login(name, secret))
     } catch (err) {
-      setError(err.status === 401 ? 'Wrong username or password.' : err.message)
+      setError(err.status === 401 ? 'That username and password don’t match. Try again or use a role above.' : err.message)
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
-  return (
-    <section className="auth-page">
-      <form className="card auth-card" onSubmit={submit}>
-        <h1>Staff sign-in</h1>
-        <p className="muted">Sign in to take orders, run the kitchen, or check out.</p>
-        <label className="form-field">
-          Username
-          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus />
-        </label>
-        <label className="form-field">
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-          />
-        </label>
-        {error && <p className="error">{error}</p>}
-        <button className="primary-btn" type="submit" disabled={busy}>
-          {busy ? 'Signing in...' : 'Sign in'}
-        </button>
-      </form>
+  function submit(e) {
+    e.preventDefault()
+    if (!username || !password) {
+      setError('Enter a username and a password.')
+      return
+    }
+    signIn(username, password, 'form')
+  }
 
-      <div className="card demo-accounts">
-        <h2>Demo accounts</h2>
-        <ul>
-          {DEMO_ACCOUNTS.map((account) => (
-            <li key={account.username}>
-              <button
-                type="button"
-                className="chip"
-                onClick={() => {
-                  setUsername(account.username)
-                  setPassword(account.password)
-                }}
-              >
-                {account.username} / {account.password}
-              </button>
-              <span className="muted small"> can {account.can}</span>
-            </li>
-          ))}
-        </ul>
+  return (
+    <div className="auth">
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Staff sign in</h1>
+          <p className="page-lede">{reason ? `Sign in to open ${reason}.` : 'Pick your role for this shift.'}</p>
+        </div>
       </div>
-    </section>
+
+      <ul className="roles">
+        {ROLES.map((role) => (
+          <li key={role.username} className="role-card">
+            <h2 className="role-card__name">{role.name}</h2>
+            <p className="role-card__does">{role.does}</p>
+            <button
+              type="button"
+              className="btn btn--primary btn--block"
+              disabled={busy !== null}
+              onClick={() => signIn(role.username, role.password, role.username)}
+            >
+              {busy === role.username ? 'Signing in…' : `Sign in as ${role.name.toLowerCase()}`}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <form className="panel auth__form" onSubmit={submit}>
+        <h2 className="panel__title">Use a username and password</h2>
+        <div className="auth__fields">
+          <label className="field">
+            <span className="field__label">Username</span>
+            <input className="field__input" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+          </label>
+          <label className="field">
+            <span className="field__label">Password</span>
+            <input
+              className="field__input"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+          </label>
+          <button className="btn btn--secondary" type="submit" disabled={busy !== null}>
+            {busy === 'form' ? 'Signing in…' : 'Sign in'}
+          </button>
+        </div>
+        {error && (
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
+    </div>
   )
 }

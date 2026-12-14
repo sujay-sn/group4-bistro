@@ -24,6 +24,9 @@ public abstract class AddOnDecorator implements OrderItem {
         return wrapped;
     }
 
+    /** This add-on's own name, e.g. "Extra Cheese", so a ticket can print it on its own line. */
+    public abstract String getLabel();
+
     @Override
     public String getDescription() {
         return wrapped.getDescription();

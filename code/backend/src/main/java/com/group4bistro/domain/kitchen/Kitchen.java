@@ -1,9 +1,12 @@
 package com.group4bistro.domain.kitchen;
 
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import com.group4bistro.domain.order.Order;
@@ -36,6 +39,7 @@ public class Kitchen {
     private final Deque<OrderCommand> history = new ArrayDeque<>();
     private final List<Order> activeTickets = new ArrayList<>();
     private final List<OrderObserver> observers = new ArrayList<>();
+    private final Map<String, Instant> sentAt = new HashMap<>();
 
     private Kitchen() {
     }
@@ -55,6 +59,7 @@ public class Kitchen {
         pending.clear();
         history.clear();
         activeTickets.clear();
+        sentAt.clear();
     }
 
     // Invoker side
@@ -104,17 +109,28 @@ public class Kitchen {
 
     // Receiver side
 
-    /** Puts an order on the kitchen's ticket list. */
+    /** Puts a newly sent order at the end of the kitchen's ticket list and notes the time it arrived. */
     public synchronized void addTicket(Order order) {
         addTicket(order, activeTickets.size());
+        sentAt.put(order.getId(), Instant.now());
     }
 
-    /** Puts an order back at a given position, used when a cancel is undone. */
+    /**
+     * Puts an order back at a given position, used when a cancel is undone. The
+     * order keeps the time it first arrived, so the kitchen still sees how long
+     * it has been waiting.
+     */
     public synchronized void addTicket(Order order, int position) {
         if (hasTicket(order.getId())) {
             throw new IllegalStateException("Order " + order.getId() + " is already in the kitchen");
         }
         activeTickets.add(Math.min(position, activeTickets.size()), order);
+        sentAt.putIfAbsent(order.getId(), Instant.now());
+    }
+
+    /** When an order in the kitchen was sent there; empty for an order that is not in the kitchen. */
+    public synchronized Optional<Instant> getSentAt(String orderId) {
+        return hasTicket(orderId) ? Optional.ofNullable(sentAt.get(orderId)) : Optional.empty();
     }
 
     /** Takes an order off the ticket list and returns where it was, so an undo can restore it. */
@@ -139,6 +155,7 @@ public class Kitchen {
             if (activeTickets.get(position).getId().equals(order.getId())) {
                 if ("SERVED".equals(order.getState().getName())) {
                     activeTickets.remove(position);
+                    sentAt.remove(order.getId());
                 } else {
                     activeTickets.set(position, order);
                 }

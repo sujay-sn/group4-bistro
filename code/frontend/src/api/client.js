@@ -109,6 +109,14 @@ export function getOrderTypes() {
   return request('/api/checkout/order-types')
 }
 
+// What a served order will cost with these options, without paying.
+export function getQuote(orderId, orderType, pricingStrategy) {
+  return request('/api/checkout/quote', {
+    method: 'POST',
+    body: JSON.stringify({ orderId, orderType, pricingStrategy }),
+  })
+}
+
 export function checkout(orderId, orderType, pricingStrategy) {
   return request('/api/checkout', {
     method: 'POST',

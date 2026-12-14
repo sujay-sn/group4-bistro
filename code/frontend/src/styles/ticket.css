@@ -1,0 +1,352 @@
+/*
+  The ticket: thermal-printer paper with a torn bottom edge, monospace print and ink stamps.
+  It is the only physical-looking object in the app. Inside it the colour tokens switch to
+  paper-and-ink values, so buttons and text on a ticket read the same in light and dark mode.
+*/
+@layer components {
+  .ticket {
+    --fg: var(--ink);
+    --fg-muted: var(--ink-muted);
+    --btn-bg: var(--ink);
+    --btn-fg: var(--paper);
+    --void-fg: var(--void);
+    --paid-fg: var(--paid);
+    --focus: var(--carbon);
+    --field-bg: #fff;
+    --steel-line: var(--paper-line);
+    --tooth: 7px;
+    --table-size: 2.25rem;
+
+    position: relative;
+    filter: var(--paper-shadow);
+    color: var(--ink);
+  }
+
+  .ticket__paper {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 14px 16px calc(16px + var(--tooth));
+    background: var(--paper);
+    /* Teeth along the bottom, as if torn off the printer roll. */
+    -webkit-mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 1px) no-repeat;
+    mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 1px) no-repeat;
+  }
+
+  .ticket__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1.5px dashed var(--paper-line);
+  }
+
+  .ticket__table {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ticket__table-label {
+    font-family: var(--font-mono);
+    font-stretch: var(--mono-width);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .ticket__table-no {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--table-size);
+    line-height: 0.9;
+  }
+
+  .ticket__corner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    text-align: right;
+  }
+
+  .ticket__corner-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+
+  .ticket__id,
+  .ticket__guest {
+    font-family: var(--font-mono);
+    font-stretch: var(--mono-width);
+    font-size: 0.6875rem;
+    color: var(--ink-muted);
+  }
+
+  .ticket__guest {
+    font-family: var(--font-body);
+    font-size: var(--step--1);
+  }
+
+  .ticket__timer {
+    font-family: var(--font-mono);
+    font-stretch: var(--mono-width);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  .ticket__timer.is-late {
+    color: var(--void);
+  }
+
+  .ticket__body {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-stretch: var(--mono-width);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  /* Item lines: the dish, then each add-on indented beneath it */
+
+  .ticket__lines > li + li {
+    margin-top: 6px;
+  }
+
+  .ticket__line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .ticket__dish {
+    font-weight: 600;
+  }
+
+  .ticket__line--mod {
+    padding-left: 1.25em;
+    color: var(--ink-muted);
+  }
+
+  .ticket__line--mod .ticket__dish {
+    font-weight: 400;
+  }
+
+  .ticket__price {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .ticket__line-btn {
+    display: block;
+    width: calc(100% + 16px);
+    margin: -3px -8px;
+    padding: 3px 8px;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    font: inherit;
+    font-stretch: inherit;
+    text-align: left;
+  }
+
+  .ticket__line-btn > span {
+    display: flex;
+  }
+
+  .ticket__line-btn:hover {
+    background: rgb(30 34 48 / 0.05);
+  }
+
+  .is-selected .ticket__line-btn {
+    background: rgb(44 79 160 / 0.1);
+    box-shadow: inset 3px 0 0 var(--carbon);
+  }
+
+  .ticket__note {
+    margin-top: 12px;
+    padding: 6px 8px;
+    border: 1.5px dashed var(--ink);
+    border-radius: 3px;
+    font-weight: 600;
+  }
+
+  .ticket__note-label {
+    margin-right: 4px;
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .ticket__empty,
+  .ticket__waiting {
+    color: var(--ink-muted);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-stretch: normal;
+  }
+
+  .ticket__rule {
+    margin: 12px 0;
+    border: 0;
+    border-top: 1.5px dashed var(--paper-line);
+  }
+
+  .ticket__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .ticket__row--muted {
+    margin-top: 10px;
+    color: var(--ink-muted);
+  }
+
+  .ticket__row--strong {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1.5px dashed var(--paper-line);
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  .ticket__foot {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .ticket__foot > .ticket__row--strong {
+    margin-top: 0;
+  }
+
+  .ticket__error,
+  .ticket__approval {
+    margin-top: 10px;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--void);
+  }
+
+  .ticket__approval {
+    color: var(--paid);
+  }
+
+  /* Sizes */
+
+  .ticket--rail {
+    --table-size: 2.6rem;
+  }
+
+  .ticket--lane {
+    --table-size: 1.875rem;
+  }
+
+  .ticket--lane .ticket__body {
+    font-size: 0.8125rem;
+  }
+
+  .ticket--draft {
+    --table-size: 2.6rem;
+  }
+
+  .ticket--receipt {
+    --table-size: 2rem;
+  }
+
+  .ticket--receipt .ticket__paper {
+    padding: 20px 22px calc(22px + var(--tooth));
+  }
+
+  /* The stamp: an order's state, pressed onto the paper in ink */
+
+  .stamp-slot {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .stamp {
+    display: inline-block;
+    padding: 5px 7px 4px;
+    border: 2px solid currentColor;
+    border-radius: 3px;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-stretch: 75%;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    transform: rotate(-4deg);
+    mix-blend-mode: multiply;
+    /* Uneven ink, so it reads as stamped rather than drawn. */
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5.2 0 0 0 -1.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5.2 0 0 0 -1.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .stamp--preparing {
+    color: var(--carbon);
+  }
+
+  .stamp--ready {
+    background: var(--lamp);
+    border-color: var(--lamp);
+    color: var(--ink);
+  }
+
+  .stamp--served {
+    color: var(--paid);
+  }
+
+  .stamp--paid {
+    background: var(--paid);
+    border-color: var(--paid);
+    color: var(--paper);
+    mix-blend-mode: normal;
+  }
+
+  .stamp--cancelled {
+    color: var(--void);
+  }
+
+  .ticket--receipt .stamp {
+    padding: 7px 10px 6px;
+    font-size: 1rem;
+    border-width: 2.5px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .stamp--press {
+      animation: stamp-press 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+    }
+  }
+
+  @keyframes stamp-press {
+    from {
+      opacity: 0;
+      transform: rotate(-9deg) scale(1.9);
+    }
+    55% {
+      opacity: 1;
+    }
+    to {
+      transform: rotate(-4deg) scale(1);
+    }
+  }
+}

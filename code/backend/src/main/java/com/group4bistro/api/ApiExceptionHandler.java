@@ -7,8 +7,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Turns a refused kitchen command into a 403 with an error message, for every
- * controller, so the controllers themselves stay thin.
+ * Turns an action the signed-in role may not take (a kitchen command, or an
+ * order move such as a waiter marking food ready) into a 403 with an error
+ * message, for every controller, so the controllers themselves stay thin.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {

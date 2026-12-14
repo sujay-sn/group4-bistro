@@ -43,7 +43,7 @@ public class KitchenController {
     /** GET /api/kitchen/queue returns the orders in the kitchen as one snapshot. */
     @GetMapping("/queue")
     public KitchenQueueResponse getQueue() {
-        return KitchenMapper.toResponse(facade.getKitchenQueue());
+        return KitchenMapper.toResponse(facade.getKitchenQueue(), facade::getSentAt);
     }
 
     /**
@@ -60,7 +60,7 @@ public class KitchenController {
         } catch (IllegalStateException refused) {
             return conflict(refused);
         }
-        return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue()));
+        return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue(), facade::getSentAt));
     }
 
     /**
@@ -77,7 +77,7 @@ public class KitchenController {
         } catch (IllegalStateException refused) {
             return conflict(refused);
         }
-        return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue()));
+        return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue(), facade::getSentAt));
     }
 
     /**
@@ -91,7 +91,7 @@ public class KitchenController {
         } catch (IllegalStateException refused) {
             return conflict(refused);
         }
-        return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue()));
+        return ResponseEntity.ok(KitchenMapper.toResponse(facade.getKitchenQueue(), facade::getSentAt));
     }
 
     private static ResponseEntity<ErrorResponse> conflict(IllegalStateException refused) {

@@ -1,5 +1,10 @@
 package com.group4bistro.domain.order;
 
+import java.util.Optional;
+import java.util.Set;
+
+import com.group4bistro.domain.auth.StaffRole;
+
 /**
  * State pattern: concrete state.
  *
@@ -11,6 +16,17 @@ public class CancelledState implements OrderState {
     @Override
     public String getName() {
         return "CANCELLED";
+    }
+
+    @Override
+    public Optional<String> getNextStep() {
+        return Optional.empty();
+    }
+
+    /** Nobody: a cancelled order is finished. */
+    @Override
+    public Set<StaffRole> getAdvanceRoles() {
+        return Set.of();
     }
 
     @Override

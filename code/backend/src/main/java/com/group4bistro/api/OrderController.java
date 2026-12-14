@@ -60,8 +60,9 @@ public class OrderController {
 
     /**
      * POST /api/orders/{orderId}/advance moves an order to its next status.
-     * Returns the order, 404 for an unknown id, or 409 with an error message
-     * when the current state does not allow the move.
+     * Returns the order, 404 for an unknown id, 403 with an error message when
+     * the signed-in role may not make this move (see ApiExceptionHandler), or
+     * 409 with an error message when the current state does not allow it.
      */
     @PostMapping("/{orderId}/advance")
     public ResponseEntity<?> advanceOrder(@PathVariable("orderId") String orderId) {

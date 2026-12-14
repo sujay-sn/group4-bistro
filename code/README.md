@@ -50,14 +50,26 @@ npm run dev
 
 Open http://localhost:5173. The frontend forwards `/api` requests to the backend, so start the backend first.
 
+Every screen has its own address, so you can open the kitchen on a second window or screen and watch it update live while you take orders in the first:
+
+| Screen | Address | For |
+|---|---|---|
+| Menu | `#/menu` | Everyone (staff also see dish codes and item counts) |
+| Take order | `#/order` | Waiter, manager: pick a table, tap dishes onto the ticket, add extras, send it to the kitchen |
+| Floor | `#/floor` | Waiter, manager: every open order in a lane for its state; send, serve, check out |
+| Kitchen | `#/kitchen` | Everyone signed in: the rail with waiting timers and notes, the pass, undo |
+| Checkout | `#/checkout` or `#/checkout/ORD-1001` | Waiter, manager: the bill updates as you pick the order type and pricing, before you charge it |
+
+The **Patterns** switch in the top bar (or the `P` key) labels each part of the screen with the design pattern behind it, for presenting the project.
+
 **Signing in**
 
-The menu is open to everyone; everything else needs a staff sign-in (use **Sign in** at the top right). Demo accounts:
+The menu is open to everyone; everything else needs a staff sign-in (use **Staff sign in** at the top right, then pick a role). Demo accounts:
 
 | Username | Password | Can |
 |---|---|---|
-| `waiter` | `waiter123` | Take orders, send them to the kitchen, check out |
-| `chef` | `chef123` | Cancel and undo kitchen orders |
+| `waiter` | `waiter123` | Take orders, send them to the kitchen, serve them, check out |
+| `chef` | `chef123` | Start cooking, mark orders ready, cancel and undo kitchen orders |
 | `manager` | `manager123` | Everything |
 
 **Tests**
@@ -83,14 +95,15 @@ Everything except the menu and `/api/auth` needs a signed-in user (401 otherwise
 | GET | `/api/orders` | Every order still in progress (not PAID or CANCELLED), oldest first |
 | GET | `/api/orders/{orderId}` | One order, e.g. `/api/orders/ORD-1001`; 404 if not found |
 | GET | `/api/orders/add-ons` | The add-ons with their codes and prices |
-| POST | `/api/orders/{orderId}/advance` | Move an order to its next status, up to SERVED (a served order becomes PAID only through checkout); 404 for an unknown order, 409 with a reason when its current status doesn't allow the move (for example, before it has been sent to the kitchen) |
-| GET | `/api/kitchen/queue` | Orders currently in the kitchen |
+| POST | `/api/orders/{orderId}/advance` | Move an order to its next status, up to SERVED (a served order becomes PAID only through checkout). Each order carries `nextStep` and `nextStepRoles`: the kitchen (chef, manager) starts cooking and marks ready, the floor (waiter, manager) serves. 404 for an unknown order, 403 with a reason when your role may not make this move, 409 with a reason when its current status doesn't allow the move (for example, before it has been sent to the kitchen) |
+| GET | `/api/kitchen/queue` | Orders currently in the kitchen, with their notes, when each was sent, and each item's add-ons as separate lines |
 | GET | `/api/kitchen/stream` | Live kitchen updates as Server-Sent Events; the first event carries the current queue |
 | POST | `/api/kitchen/orders/{orderId}/send` | Send a placed order to the kitchen; 404 if the order doesn't exist, 409 with a reason if it's already in the kitchen or no longer placed |
 | POST | `/api/kitchen/orders/{orderId}/cancel` | Cancel an order in the kitchen; 404 if it isn't there, 409 with a reason if its status doesn't allow a cancel |
 | POST | `/api/kitchen/undo` | Undo the most recent kitchen command; 409 with a reason if it can no longer be undone |
 | GET | `/api/pricing/strategies` | Available pricing strategies: regular, happy hour, student |
 | GET | `/api/checkout/order-types` | Order types at checkout: dine-in (10% service charge) and takeout (packaging fee) |
+| POST | `/api/checkout/quote` | What a served order will cost with an order type and pricing strategy (same body as `/api/checkout`), without paying. Waiter or manager only |
 | POST | `/api/checkout` | Check out a served order with `{"orderId":"ORD-1001","orderType":"DINE_IN","pricingStrategy":"HAPPY_HOUR"}`; returns the receipt and moves the order to PAID; 400 bad type or strategy, 404 unknown order, 409 not served yet. Waiter or manager only |
 
 Kitchen commands are checked by role: sending needs a waiter or manager, cancelling a chef or manager (403 otherwise).
@@ -136,5 +149,8 @@ backend/src/main/java/com/group4bistro/
   config/              sign-in and security rules
   demo/                startup console demo
 frontend/src/
-  pages/  components/  api/
+  pages/        one file per screen
+  components/   the ticket, the state stamp, option groups, the menu tree
+  styles/       design tokens, then base, component and page styles
+  lib/  api/    formatting, the pattern lens, the API client
 ```

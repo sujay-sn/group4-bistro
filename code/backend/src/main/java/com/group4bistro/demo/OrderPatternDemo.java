@@ -84,12 +84,15 @@ public class OrderPatternDemo implements PatternDemo {
 
         System.out.println();
         System.out.println("State: each status is its own class, and Order hands advance(), cancel() and pay() to it.");
+        System.out.println("State: each state also names its next move and the staff roles allowed to make it.");
         System.out.println("  " + built.getId() + " starts as " + built.getState().getName());
         for (int move = 0; move < 3; move++) {
             OrderState before = built.getState();
             built.advance();
-            System.out.printf("  advance(): %-10s -> %-10s (decided by %s)%n",
-                    before.getName(), built.getState().getName(), before.getClass().getSimpleName());
+            System.out.printf("  advance(): %-10s -> %-10s (decided by %s; %s may %s)%n",
+                    before.getName(), built.getState().getName(), before.getClass().getSimpleName(),
+                    String.join(" or ", before.getAdvanceRoles().stream().map(Enum::name).sorted().toList()),
+                    before.getNextStep().orElse("advance"));
         }
         try {
             built.advance();

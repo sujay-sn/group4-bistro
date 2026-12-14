@@ -1,5 +1,10 @@
 package com.group4bistro.domain.order;
 
+import java.util.Optional;
+import java.util.Set;
+
+import com.group4bistro.domain.auth.StaffRole;
+
 /**
  * State pattern: concrete state.
  *
@@ -11,6 +16,17 @@ public class ReadyState implements OrderState {
     @Override
     public String getName() {
         return "READY";
+    }
+
+    @Override
+    public Optional<String> getNextStep() {
+        return Optional.of("mark served");
+    }
+
+    /** Only the floor staff take the food to the table. */
+    @Override
+    public Set<StaffRole> getAdvanceRoles() {
+        return Set.of(StaffRole.WAITER, StaffRole.MANAGER);
     }
 
     @Override
