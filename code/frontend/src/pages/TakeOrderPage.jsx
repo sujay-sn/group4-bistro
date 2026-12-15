@@ -3,6 +3,7 @@ import { getAddOns, getMenu, getOpenOrders, placeOrder, sendToKitchen } from '..
 import { Ticket, TicketLines, TicketNote, TicketRow } from '../components/Ticket.jsx'
 import { href } from '../router.js'
 import { money } from '../lib/format.js'
+import { useKitchenFeed } from '../lib/kitchenFeed.jsx'
 import { PatternTag } from '../lib/patternLens.jsx'
 
 // The dining room's tables. A table with an open order beyond these still shows up.
