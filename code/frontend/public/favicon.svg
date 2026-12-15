@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- An order ticket on the counter: thermal paper with a torn edge, two printed lines and an amber READY stamp. -->
+  <rect width="32" height="32" rx="7" fill="#1e2230"/>
+  <path d="M9 5H23V25l-1.75 2-1.75-2-1.75 2-1.75-2-1.75 2-1.75-2-1.75 2-1.75-2Z" fill="#fbfbf8"/>
+  <rect x="12" y="8.5" width="8" height="2" rx="0.5" fill="#1e2230"/>
+  <rect x="12" y="12.5" width="5" height="2" rx="0.5" fill="#1e2230"/>
+  <rect x="11.5" y="17" width="9" height="4" rx="0.75" fill="#e9a21a"/>
+</svg>
