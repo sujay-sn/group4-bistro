@@ -86,9 +86,11 @@ export default function OrderToasts({ staff, page }) {
   const dismiss = useCallback((id) => setToasts((all) => all.filter((t) => t.id !== id)), [])
 
   useKitchenFeed((update) => {
-    if (isMine(update.orderId)) return
+    // Only confirm moves made from this screen; the kitchen's undo doesn't name an order up front.
+    const undo = update.event === 'SEND_UNDONE' || update.event === 'CANCEL_UNDONE'
+    if (!isMine(undo ? 'undo' : update.orderId)) return
     const toast = toastFor(update, staff, page)
-    if (!toast || (toast.undo && isMine('undo'))) return
+    if (!toast) return
     nextId.current += 1
     const shown = { ...toast, id: nextId.current, at: new Date() }
     setToasts((all) => keepNewest([shown, ...all]))

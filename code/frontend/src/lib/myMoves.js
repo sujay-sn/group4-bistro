@@ -1,5 +1,6 @@
 // Moves made from this screen, remembered for a few seconds. The kitchen stream echoes every
-// move back to every screen; the toasts skip the ones you just made yourself.
+// move back to every screen; the toasts show only the ones you just made yourself, as a
+// confirmation that the server has done it.
 
 const REMEMBER_MS = 3000
 const recent = new Map()
