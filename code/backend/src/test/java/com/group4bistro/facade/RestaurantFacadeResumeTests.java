@@ -90,6 +90,19 @@ public class RestaurantFacadeResumeTests {
     }
 
     @Test
+    public void twoCopiesOfTheAppSharingStorageNeverReuseANumber() {
+        RestaurantFacade otherCopy = new RestaurantFacade(menu, orders);
+
+        Order first = place(beforeRestart, 1);
+        Order second = place(otherCopy, 2);
+        Order third = place(beforeRestart, 3);
+
+        assertEquals(3, List.of(first.getId(), second.getId(), third.getId()).stream().distinct().count());
+        assertEquals(3, orders.findAll().size());
+        assertEquals(1, orders.findById(first.getId()).orElseThrow().getTableNumber());
+    }
+
+    @Test
     public void newOrdersContinueNumberingAfterTheStoredOnes() {
         Order last = place(beforeRestart, 1);
         int lastNumber = OrderBuilder.numberOf(last.getId()).orElseThrow();

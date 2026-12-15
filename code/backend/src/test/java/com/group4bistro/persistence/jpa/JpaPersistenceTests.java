@@ -7,6 +7,7 @@ import com.group4bistro.domain.order.BaseOrderItem;
 import com.group4bistro.domain.order.ExtraCheese;
 import com.group4bistro.domain.order.MakeItCombo;
 import com.group4bistro.domain.order.Order;
+import com.group4bistro.domain.order.OrderBuilder;
 import com.group4bistro.domain.order.OrderItem;
 import com.group4bistro.persistence.MenuRepository;
 import com.group4bistro.persistence.OrderRepository;
@@ -16,7 +17,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -116,6 +124,34 @@ public class JpaPersistenceTests {
 
         orderRepository.saveSentAt("TEST-5", null);
         assertFalse(orderRepository.findSentTimes().containsKey("TEST-5"));
+    }
+
+    @Test
+    public void nextOrderNumberSkipsNumbersThatStoredOrdersUse() {
+        MenuItem water = menuRepository.findItemById("B403").orElseThrow();
+        int number = orderRepository.nextOrderNumber();
+        orderRepository.save(new Order(OrderBuilder.idFor(number + 1), 1, "", List.of(new BaseOrderItem(water)), ""));
+        orderRepository.save(new Order(OrderBuilder.idFor(number + 2), 1, "", List.of(new BaseOrderItem(water)), ""));
+
+        assertEquals(number + 3, orderRepository.nextOrderNumber());
+    }
+
+    @Test
+    public void nextOrderNumberIsUniqueAcrossConnections() throws Exception {
+        ExecutorService copies = Executors.newFixedThreadPool(4);
+        try {
+            List<Future<Integer>> numbers = new ArrayList<>();
+            for (int i = 0; i < 80; i++) {
+                numbers.add(copies.submit(orderRepository::nextOrderNumber));
+            }
+            Set<Integer> distinct = new HashSet<>();
+            for (Future<Integer> number : numbers) {
+                distinct.add(number.get(10, TimeUnit.SECONDS));
+            }
+            assertEquals(80, distinct.size());
+        } finally {
+            copies.shutdownNow();
+        }
     }
 
     @Test

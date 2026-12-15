@@ -105,6 +105,7 @@ DB_PASSWORD=<your database password>
 - On Supabase, take the host from **Project > Connect > Session pooler**. The direct connection only works over IPv6 on the free plan. With the pooler, the username is `postgres.<project-ref>`.
 - On the first run, Flyway creates a `bistro` schema with the tables, and the menu is seeded once. The tables then show up in Supabase's Table Editor. Using our own schema keeps them out of Supabase's public REST API.
 - After a restart, orders are still there, new orders keep counting up, and orders that were in the kitchen go back on the rail with their original times. The kitchen's undo history starts empty.
+- Run one backend per database. Order numbers come from the database, so two backends never give out the same one, but each backend keeps its own kitchen in memory: an order sent through one does not show on the other's kitchen screen. Each backend also keeps 5 connections open, and Supabase's free Session pooler allows 15 in all.
 - The startup console demo is off with Postgres, because it would add orders on every run. Turn it on with `--bistro.demo.enabled=true`.
 - A free Supabase project pauses after about a week without use. The backend then can't connect until you press **Restore** in the Supabase dashboard.
 - Tests always use the in-memory database, whatever `.env` says.

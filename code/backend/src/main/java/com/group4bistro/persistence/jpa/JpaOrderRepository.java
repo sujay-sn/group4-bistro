@@ -69,6 +69,21 @@ public class JpaOrderRepository implements OrderRepository {
                 .orElse(0);
     }
 
+    /**
+     * Takes the number from a database sequence, so copies of the app sharing
+     * the database never hand out the same one. Numbers that stored orders
+     * already use (orders placed before the sequence existed) are skipped.
+     */
+    @Override
+    @Transactional
+    public int nextOrderNumber() {
+        long number = rows.nextOrderNumber();
+        while (rows.existsById(OrderBuilder.idFor(number))) {
+            number = rows.nextOrderNumber();
+        }
+        return Math.toIntExact(number);
+    }
+
     @Override
     @Transactional
     public void saveSentAt(String orderId, Instant sentAt) {
