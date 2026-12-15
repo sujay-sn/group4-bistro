@@ -1,5 +1,6 @@
 package com.group4bistro.config;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -35,6 +36,11 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .logout(logout -> logout.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // A live kitchen connection that ends is dispatched again
+                        // after its response is already sent. The request was checked
+                        // when it arrived, so the second pass is let through; checking
+                        // it again fails after a sign-out and can only log an error.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/menu", "/api/menu/**").permitAll()
                         .requestMatchers("/api/checkout", "/api/checkout/**").hasAnyRole("WAITER", "MANAGER")
