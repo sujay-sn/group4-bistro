@@ -2,6 +2,7 @@ package com.group4bistro.domain.order;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -23,6 +24,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class OrderBuilder {
 
+    private static final String ID_PREFIX = "ORD-";
     private static final AtomicInteger NEXT_ID = new AtomicInteger(1001);
 
     private int tableNumber;
@@ -64,7 +66,28 @@ public class OrderBuilder {
         if (items.isEmpty()) {
             throw new IllegalArgumentException("An order needs at least one item");
         }
-        String id = "ORD-" + NEXT_ID.getAndIncrement();
+        String id = ID_PREFIX + NEXT_ID.getAndIncrement();
         return new Order(id, tableNumber, customerName, items, notes);
+    }
+
+    /**
+     * Continues numbering after the highest order number already in use, for
+     * orders kept from an earlier run. Numbering only ever moves forward, so an
+     * id is never handed out twice.
+     */
+    public static void continueNumberingAfter(int lastNumber) {
+        NEXT_ID.accumulateAndGet(lastNumber + 1, Math::max);
+    }
+
+    /** The number in an order id such as ORD-1001, or empty for an id in another format. */
+    public static OptionalInt numberOf(String orderId) {
+        if (orderId == null || !orderId.startsWith(ID_PREFIX)) {
+            return OptionalInt.empty();
+        }
+        try {
+            return OptionalInt.of(Integer.parseInt(orderId.substring(ID_PREFIX.length())));
+        } catch (NumberFormatException notANumber) {
+            return OptionalInt.empty();
+        }
     }
 }

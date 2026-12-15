@@ -14,9 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -100,5 +103,27 @@ public class JpaPersistenceTests {
 
         List<String> ids = orderRepository.findAll().stream().map(Order::getId).toList();
         assertTrue(ids.indexOf("TEST-3") < ids.indexOf("TEST-4"));
+    }
+
+    @Test
+    public void sentTimeIsStoredAndClearedWithTheOrder() {
+        MenuItem water = menuRepository.findItemById("B403").orElseThrow();
+        orderRepository.save(new Order("TEST-5", 1, "", List.of(new BaseOrderItem(water)), ""));
+        Instant sent = Instant.now().truncatedTo(ChronoUnit.MICROS);
+
+        orderRepository.saveSentAt("TEST-5", sent);
+        assertEquals(sent, orderRepository.findSentTimes().get("TEST-5"));
+
+        orderRepository.saveSentAt("TEST-5", null);
+        assertFalse(orderRepository.findSentTimes().containsKey("TEST-5"));
+    }
+
+    @Test
+    public void highestOrderNumberIgnoresIdsInAnotherFormat() {
+        MenuItem water = menuRepository.findItemById("B403").orElseThrow();
+        orderRepository.save(new Order("ORD-987654", 1, "", List.of(new BaseOrderItem(water)), ""));
+        orderRepository.save(new Order("TEST-6", 1, "", List.of(new BaseOrderItem(water)), ""));
+
+        assertEquals(987654, orderRepository.findHighestOrderNumber());
     }
 }

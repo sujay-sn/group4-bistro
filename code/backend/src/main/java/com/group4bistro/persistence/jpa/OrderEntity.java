@@ -40,6 +40,9 @@ public class OrderEntity {
     @Column(nullable = false)
     private Instant placedAt;
 
+    /** When the order reached the kitchen; null while it is not there. */
+    private Instant sentAt;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "order_id", nullable = false)
     @OrderColumn(name = "line_number")
@@ -75,6 +78,14 @@ public class OrderEntity {
 
     public Instant getPlacedAt() {
         return placedAt;
+    }
+
+    public Instant getSentAt() {
+        return sentAt;
+    }
+
+    public void setSentAt(Instant sentAt) {
+        this.sentAt = sentAt;
     }
 
     public List<OrderLineEntity> getLines() {

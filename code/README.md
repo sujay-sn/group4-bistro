@@ -17,7 +17,7 @@ A restaurant ordering system built to show object-oriented design patterns worki
 
 - Backend: Java 21, Spring Boot 4.1 (Spring Web MVC), Maven (wrapper included)
 - Frontend: React 19, Vite 8
-- Storage: H2 database running inside the app, through Spring Data JPA. It runs in memory, so every start begins with a fresh, reseeded menu, and nothing needs installing
+- Storage: Spring Data JPA, with the tables created by Flyway migrations. By default an H2 database runs inside the app, in memory, so every start begins fresh and nothing needs installing; optionally Postgres (for example a free Supabase project) keeps the data between runs (see "Use Postgres" below)
 - Security: Spring Security session sign-in with staff roles (demo accounts below)
 - Payments: a simulated legacy POS terminal, and optionally card payments through Stripe in test mode (see "Card payments" below)
 
@@ -90,6 +90,24 @@ export STRIPE_PUBLISHABLE_KEY=pk_test_...
 ```
 
 Then the checkout page offers **Card** next to **POS terminal**. Use the test card `4242 4242 4242 4242` with any future date and any CVC; `4000 0000 0000 0002` shows a declined card. Live keys (`sk_live_...`) are refused.
+
+**Use Postgres (optional)**
+
+By default the backend uses an in-memory H2 database, which starts empty on every run. To keep orders between runs, point it at a Postgres database, for example a free [Supabase](https://supabase.com) project. In `backend/.env` (copied from `.env.example`) set:
+
+```properties
+DB_PROFILE=postgres
+DB_URL=jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+DB_USERNAME=postgres.<project-ref>
+DB_PASSWORD=<your database password>
+```
+
+- On Supabase, take the host from **Project > Connect > Session pooler**. The direct connection only works over IPv6 on the free plan. With the pooler, the username is `postgres.<project-ref>`.
+- On the first run, Flyway creates a `bistro` schema with the tables, and the menu is seeded once. The tables then show up in Supabase's Table Editor. Using our own schema keeps them out of Supabase's public REST API.
+- After a restart, orders are still there, new orders keep counting up, and orders that were in the kitchen go back on the rail with their original times. The kitchen's undo history starts empty.
+- The startup console demo is off with Postgres, because it would add orders on every run. Turn it on with `--bistro.demo.enabled=true`.
+- A free Supabase project pauses after about a week without use. The backend then can't connect until you press **Restore** in the Supabase dashboard.
+- Tests always use the in-memory database, whatever `.env` says.
 
 **Tests**
 
@@ -165,7 +183,7 @@ backend/src/main/java/com/group4bistro/
   facade/              RestaurantFacade, the single entry point
   domain/              all design patterns, plain Java with no Spring
     menu/  order/  kitchen/  pricing/  payment/  checkout/  auth/
-  persistence/         storage interfaces, in-memory versions for tests, jpa/ (H2 database)
+  persistence/         storage interfaces, in-memory versions for tests, jpa/ (the database)
   config/              sign-in and security rules, Stripe connection
   demo/                startup console demo
 frontend/src/

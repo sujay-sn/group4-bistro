@@ -128,6 +128,19 @@ public class Kitchen {
         sentAt.putIfAbsent(order.getId(), Instant.now());
     }
 
+    /**
+     * Puts back a ticket that was in the kitchen before the application
+     * restarted, at the end of the list, with the time it first arrived. This
+     * is not a command: nothing is announced and there is nothing to undo.
+     */
+    public synchronized void restoreTicket(Order order, Instant arrivedAt) {
+        if (hasTicket(order.getId())) {
+            throw new IllegalStateException("Order " + order.getId() + " is already in the kitchen");
+        }
+        activeTickets.add(order);
+        sentAt.put(order.getId(), arrivedAt);
+    }
+
     /** When an order in the kitchen was sent there; empty for an order that is not in the kitchen. */
     public synchronized Optional<Instant> getSentAt(String orderId) {
         return hasTicket(orderId) ? Optional.ofNullable(sentAt.get(orderId)) : Optional.empty();

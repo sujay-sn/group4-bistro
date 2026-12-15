@@ -1,6 +1,7 @@
 package com.group4bistro.persistence.jpa;
 
 import com.group4bistro.domain.order.Order;
+import com.group4bistro.domain.order.OrderBuilder;
 import com.group4bistro.persistence.MenuRepository;
 import com.group4bistro.persistence.OrderRepository;
 import org.springframework.context.annotation.Primary;
@@ -8,7 +9,9 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -55,5 +58,30 @@ public class JpaOrderRepository implements OrderRepository {
         return rows.findAllByOrderByPlacedAtAscIdAsc().stream()
                 .map(row -> mapper.toDomain(row, menu))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int findHighestOrderNumber() {
+        return rows.findAllIds().stream()
+                .mapToInt(id -> OrderBuilder.numberOf(id).orElse(0))
+                .max()
+                .orElse(0);
+    }
+
+    @Override
+    @Transactional
+    public void saveSentAt(String orderId, Instant sentAt) {
+        rows.findById(orderId).ifPresent(row -> row.setSentAt(sentAt));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Instant> findSentTimes() {
+        Map<String, Instant> times = new LinkedHashMap<>();
+        for (OrderEntity row : rows.findBySentAtIsNotNullOrderBySentAtAscPlacedAtAscIdAsc()) {
+            times.put(row.getId(), row.getSentAt());
+        }
+        return times;
     }
 }
