@@ -1,8 +1,10 @@
 package com.group4bistro.persistence;
 
 import com.group4bistro.domain.order.Order;
+import com.group4bistro.domain.order.OrderBuilder;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,6 +18,7 @@ import java.util.Optional;
 public class InMemoryOrderRepository implements OrderRepository {
 
     private final Map<String, Order> orders = new LinkedHashMap<>();
+    private final Map<String, Instant> sentAt = new LinkedHashMap<>();
 
     @Override
     public synchronized Order save(Order order) {
@@ -31,5 +34,27 @@ public class InMemoryOrderRepository implements OrderRepository {
     @Override
     public synchronized List<Order> findAll() {
         return new ArrayList<>(orders.values());
+    }
+
+    @Override
+    public synchronized int findHighestOrderNumber() {
+        return orders.keySet().stream()
+                .mapToInt(id -> OrderBuilder.numberOf(id).orElse(0))
+                .max()
+                .orElse(0);
+    }
+
+    @Override
+    public synchronized void saveSentAt(String orderId, Instant time) {
+        if (time == null) {
+            sentAt.remove(orderId);
+        } else if (orders.containsKey(orderId)) {
+            sentAt.put(orderId, time);
+        }
+    }
+
+    @Override
+    public synchronized Map<String, Instant> findSentTimes() {
+        return new LinkedHashMap<>(sentAt);
     }
 }

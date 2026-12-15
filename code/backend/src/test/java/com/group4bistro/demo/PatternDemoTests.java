@@ -2,6 +2,7 @@ package com.group4bistro.demo;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +87,20 @@ public class PatternDemoTests {
         @Override
         public List<Order> findAll() {
             return rows.values().stream().map(DatabaseLikeOrderRepository::copy).toList();
+        }
+
+        @Override
+        public int findHighestOrderNumber() {
+            return 0;
+        }
+
+        @Override
+        public void saveSentAt(String orderId, Instant sentAt) {
+        }
+
+        @Override
+        public Map<String, Instant> findSentTimes() {
+            return Map.of();
         }
 
         private static Order copy(Order order) {

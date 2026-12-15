@@ -3,6 +3,8 @@ package com.group4bistro.domain.order;
 import com.group4bistro.domain.menu.BeverageFactory;
 import org.junit.jupiter.api.Test;
 
+import java.util.OptionalInt;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -42,6 +44,25 @@ public class OrderBuilderTests {
         Order first = new OrderBuilder().forTable(1).addItem(lemonade).build();
         Order second = new OrderBuilder().forTable(1).addItem(lemonade).build();
         assertNotEquals(first.getId(), second.getId());
+    }
+
+    @Test
+    public void numberingContinuesAfterAGivenNumberAndNeverGoesBack() {
+        int last = OrderBuilder.numberOf(new OrderBuilder().forTable(1).addItem(lemonade).build().getId()).orElseThrow();
+
+        OrderBuilder.continueNumberingAfter(last + 500);
+        assertEquals("ORD-" + (last + 501), new OrderBuilder().forTable(1).addItem(lemonade).build().getId());
+
+        OrderBuilder.continueNumberingAfter(5);
+        assertEquals("ORD-" + (last + 502), new OrderBuilder().forTable(1).addItem(lemonade).build().getId());
+    }
+
+    @Test
+    public void numberOfReadsTheNumberInAnOrderId() {
+        assertEquals(OptionalInt.of(1004), OrderBuilder.numberOf("ORD-1004"));
+        assertEquals(OptionalInt.empty(), OrderBuilder.numberOf("TEST-1"));
+        assertEquals(OptionalInt.empty(), OrderBuilder.numberOf("ORD-x"));
+        assertEquals(OptionalInt.empty(), OrderBuilder.numberOf(null));
     }
 
     @Test

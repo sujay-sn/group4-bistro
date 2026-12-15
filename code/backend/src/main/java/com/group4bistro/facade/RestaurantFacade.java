@@ -62,6 +62,8 @@ public class RestaurantFacade {
 
     private static final Set<StaffRole> SEND_ROLES = EnumSet.of(StaffRole.WAITER, StaffRole.MANAGER);
     private static final Set<StaffRole> CANCEL_ROLES = EnumSet.of(StaffRole.CHEF, StaffRole.MANAGER);
+    /** States in which a sent order still has a ticket in the kitchen. */
+    private static final Set<String> STILL_IN_KITCHEN = Set.of("PLACED", "PREPARING", "READY");
     private static final String PAY_AT_POS = "POS";
     private static final String PAY_BY_CARD = "CARD";
 
@@ -188,7 +190,13 @@ public class RestaurantFacade {
         order.advance();
         orderRepository.save(order);
         kitchen.orderStatusChanged(order);
+        rememberSentTime(orderId);
         return found;
+    }
+
+    /** Stores when the order reached the kitchen, or clears it once the order has left. */
+    private void rememberSentTime(String orderId) {
+        orderRepository.saveSentAt(orderId, kitchen.getSentAt(orderId).orElse(null));
     }
 
     /**
@@ -254,6 +262,7 @@ public class RestaurantFacade {
      */
     public void sendToKitchen(Order order) {
         kitchen.execute(new AuthorizedCommand(new SendToKitchenCommand(kitchen, order), currentStaff, SEND_ROLES));
+        rememberSentTime(order.getId());
     }
 
     /**
@@ -271,6 +280,7 @@ public class RestaurantFacade {
         }
         kitchen.execute(new AuthorizedCommand(new CancelOrderCommand(kitchen, order.get()), currentStaff, CANCEL_ROLES));
         orderRepository.save(order.get());
+        rememberSentTime(orderId);
         return true;
     }
 
@@ -288,7 +298,10 @@ public class RestaurantFacade {
             guarded.requireAllowed();
         }
         Optional<OrderCommand> undone = kitchen.undoLast();
-        undone.ifPresent(command -> orderRepository.save(command.getOrder()));
+        undone.ifPresent(command -> {
+            orderRepository.save(command.getOrder());
+            rememberSentTime(command.getOrder().getId());
+        });
         return undone.map(OrderCommand::describe);
     }
 
@@ -303,6 +316,25 @@ public class RestaurantFacade {
     /** When an order in the kitchen was sent there; empty for an order that is not in the kitchen. */
     public Optional<Instant> getSentAt(String orderId) {
         return kitchen.getSentAt(orderId);
+    }
+
+    /**
+     * Picks up where the last run stopped, for storage that outlives a restart
+     * (a database). New orders continue numbering after the highest stored
+     * one, and orders that were still in the kitchen go back on its ticket
+     * list in the order they arrived, with their original times. The kitchen's
+     * undo history is not kept, so after a restart there is nothing to undo.
+     * Called once at startup; with fresh storage it changes nothing.
+     */
+    public void resumeFromStorage() {
+        OrderBuilder.continueNumberingAfter(orderRepository.findHighestOrderNumber());
+        // Earliest sent first; the sort is stable, so orders sent in the same instant keep their order.
+        orderRepository.findSentTimes().entrySet().stream()
+                .sorted(Map.Entry.comparingByValue())
+                .forEach(sent -> findOrder(sent.getKey())
+                        .filter(order -> STILL_IN_KITCHEN.contains(order.getState().getName()))
+                        .filter(order -> !kitchen.hasTicket(order.getId()))
+                        .ifPresent(order -> kitchen.restoreTicket(order, sent.getValue())));
     }
 
     /** Orders being prepared, in the order they reached the kitchen. */

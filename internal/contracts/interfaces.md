@@ -27,7 +27,7 @@ public interface OrderState {
 }
 ```
 
-`Order`: constructor `Order(String id, int tableNumber, String customerName, List<OrderItem> items, String notes)`, getters for each field, and `getSubtotal()`. Sakshi's `OrderBuilder` calls this constructor. Milestone 2 (State) adds `getState()`, `advance()` and `cancel()` (both delegate to the current state and throw `IllegalStateException` for a move it forbids), `transitionTo(OrderState)` (used by the state classes) and `restoreState(OrderState)`, which puts back a saved state without the transition rules: for undoing a kitchen cancel (save `getState()` before `cancel()`, restore it in `undo()`) and for rebuilding stored orders. `OrderStates.fromName("PREPARING")` turns a stored status name back into its state. New orders start as `PlacedState`. Ganesh and Thejashvi can create orders directly with the constructor for testing until the builder is in.
+`Order`: constructor `Order(String id, int tableNumber, String customerName, List<OrderItem> items, String notes)`, getters for each field, and `getSubtotal()`. Sakshi's `OrderBuilder` calls this constructor. Milestone 2 (State) adds `getState()`, `advance()` and `cancel()` (both delegate to the current state and throw `IllegalStateException` for a move it forbids), `transitionTo(OrderState)` (used by the state classes) and `restoreState(OrderState)`, which puts back a saved state without the transition rules: for undoing a kitchen cancel (save `getState()` before `cancel()`, restore it in `undo()`) and for rebuilding stored orders. `OrderStates.fromName("PREPARING")` turns a stored status name back into its state. New orders start as `PlacedState`. `OrderBuilder.continueNumberingAfter(int)` moves numbering past ids already in storage (it only ever moves forward), and `OrderBuilder.numberOf("ORD-1004")` reads the number in an id. Ganesh and Thejashvi can create orders directly with the constructor for testing until the builder is in.
 
 ## Kitchen (Ganesh owns)
 
@@ -46,7 +46,7 @@ public interface OrderObserver {
 public enum OrderEvent { SENT_TO_KITCHEN, CANCELLED, SEND_UNDONE, CANCEL_UNDONE, STATUS_CHANGED, PAID }
 ```
 
-`Kitchen` is a Singleton: everyone gets it through `Kitchen.getInstance()`; the constructor is private. `getSentAt(orderId)` returns when an order in the kitchen was sent (an undone cancel keeps the original time). Tests call `Kitchen.getInstance().reset()` in `@BeforeEach` to start with an empty kitchen.
+`Kitchen` is a Singleton: everyone gets it through `Kitchen.getInstance()`; the constructor is private. `getSentAt(orderId)` returns when an order in the kitchen was sent (an undone cancel keeps the original time). Tests call `Kitchen.getInstance().reset()` in `@BeforeEach` to start with an empty kitchen. `restoreTicket(order, arrivedAt)` puts back a ticket kept from before a restart, with its original time; it is not a command, so nothing is announced and there is nothing to undo.
 
 ## Pricing (Thejashvi owns)
 
@@ -137,3 +137,5 @@ These live in `domain/auth` with no Spring imports. `RestaurantFacade` wraps eve
 ## How the pieces connect
 
 A waiter request reaches `RestaurantFacade.placeOrder(...)`, which looks up each `MenuItem`, wraps it as an `OrderItem` (plus decorators), and builds an `Order` (in the Placed state once State lands in Milestone 2). `sendToKitchen(orderId)` creates a `SendToKitchenCommand`, the single `Kitchen` executes it, and every attached `OrderObserver` gets `update(order, SENT_TO_KITCHEN)`. In Milestone 2, `advanceOrder(orderId)` moves the order through its states, and `checkout(orderId, orderType, strategy)` picks `DineInCheckout` or `TakeoutCheckout`. Checkout takes `order.getSubtotal()`, runs it through the chosen `PricingStrategy`, adds the order-type charge, and pays through the `PaymentProcessor` (the POS adapter).
+
+`OrderRepository` (persistence): besides `save`, `findById` and `findAll`, it has `findHighestOrderNumber()` (0 when empty), `saveSentAt(orderId, sentAt)` (null once the order has left the kitchen) and `findSentTimes()` (order id to sent time, earliest first). `RestaurantFacade.resumeFromStorage()` uses them at startup to continue numbering and put kitchen tickets back.
