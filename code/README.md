@@ -61,7 +61,7 @@ Every screen has its own address, so you can open the kitchen on a second window
 | Kitchen | `#/kitchen` | Everyone signed in: the rail with waiting timers and notes, the pass, undo |
 | Checkout | `#/checkout` or `#/checkout/ORD-1001` | Waiter, manager: the bill updates as you pick the order type and pricing, before you charge it at the POS terminal or by card |
 
-When an order moves on another screen, a small slip pops up in the corner for whoever has the next move: the chef hears about new tickets, the waiter hears when food is cooking, ready at the pass or cancelled, and the manager hears everything, including when a table is served and paid. Your own moves aren't announced back to you. Try it with the waiter in one window and the chef in another (a private window keeps the two sign-ins apart).
+When you move an order on (send it, start cooking, mark it ready or served, cancel, undo, or take payment), a small slip drops in at the top right once the server has done it: "Sent to the kitchen", "Started cooking", "Payment complete". It shows only on the screen that made the move, and links on to the next screen your role can open.
 
 The **Patterns** switch in the top bar (or the `P` key) labels each part of the screen with the design pattern behind it, for presenting the project.
 
@@ -78,6 +78,8 @@ The menu is open to everyone; everything else needs a staff sign-in (use **Staff
 **Card payments (optional)**
 
 Checkout always works through the simulated POS terminal. To also take cards through Stripe in test mode (no real money moves), set two keys from a free Stripe account (https://dashboard.stripe.com/test/apikeys) before starting the backend. Never commit them.
+
+The simplest way: copy `backend/.env.example` to `backend/.env` and fill in both keys. The backend reads that file at startup, and git ignores it. Or set them as environment variables:
 
 ```bash
 export STRIPE_SECRET_KEY=sk_test_...         # macOS / Linux
