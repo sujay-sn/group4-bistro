@@ -63,6 +63,8 @@ Every screen has its own address, so you can open the kitchen on a second window
 
 When you move an order on (send it, start cooking, mark it ready or served, cancel, undo, or take payment), a small slip drops in at the top right once the server has done it: "Sent to the kitchen", "Started cooking", "Payment complete". It shows only on the screen that made the move, and links on to the next screen your role can open.
 
+The browser tab shows the app's icon, an order ticket with a torn edge and an amber READY stamp, in the same colours as the screens.
+
 The **Patterns** switch in the top bar (or the `P` key) labels each part of the screen with the design pattern behind it, for presenting the project.
 
 **Signing in**
@@ -171,4 +173,8 @@ frontend/src/
   components/   the ticket, the state stamp, option groups, the menu tree, order toasts
   styles/       design tokens, then base, component and page styles
   lib/  api/    formatting, the pattern lens, the shared live feed, toast rules, the API client
+frontend/public/
+  favicon.svg            the browser tab icon: an order ticket with an amber READY stamp
+  favicon.ico            the same icon for browsers without SVG icons
+  apple-touch-icon.png   the icon for a phone's home screen
 ```
