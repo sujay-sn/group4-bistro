@@ -15,6 +15,10 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, String> {
     @Query("select o.id from OrderEntity o")
     List<String> findAllIds();
 
+    /** The next value of the order number sequence (migration V3); each call gets a new one, across every connection. */
+    @Query(value = "select nextval('order_number_seq')", nativeQuery = true)
+    long nextOrderNumber();
+
     /** Orders that are in the kitchen, oldest arrival first (ties in placing order). */
     List<OrderEntity> findBySentAtIsNotNullOrderBySentAtAscPlacedAtAscIdAsc();
 }

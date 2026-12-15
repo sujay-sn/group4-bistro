@@ -53,7 +53,7 @@ public class OrderPatternDemo implements PatternDemo {
 
         System.out.println();
         System.out.println("Builder: an order is assembled step by step, then validated in build().");
-        Order built = new OrderBuilder()
+        Order built = facade.newOrderBuilder()
                 .forTable(7)
                 .customer("Jordan")
                 .addItem(item)
@@ -63,12 +63,12 @@ public class OrderPatternDemo implements PatternDemo {
         printOrder(built);
 
         try {
-            new OrderBuilder().forTable(3).customer("Sam").build();
+            facade.newOrderBuilder().forTable(3).customer("Sam").build();
         } catch (IllegalArgumentException e) {
             System.out.println("Builder: build() rejects an order with no items. " + e.getMessage() + ".");
         }
         try {
-            new OrderBuilder().addItem(new BaseOrderItem(lemonade)).build();
+            facade.newOrderBuilder().addItem(new BaseOrderItem(lemonade)).build();
         } catch (IllegalArgumentException e) {
             System.out.println("Builder: build() rejects a missing table. " + e.getMessage() + ".");
         }
@@ -109,7 +109,7 @@ public class OrderPatternDemo implements PatternDemo {
             System.out.println("State: PaidState refuses to move on. " + e.getMessage() + ".");
         }
 
-        Order cancelled = new OrderBuilder().forTable(2).customer("Kim").addItem(new BaseOrderItem(lemonade)).build();
+        Order cancelled = facade.newOrderBuilder().forTable(2).customer("Kim").addItem(new BaseOrderItem(lemonade)).build();
         cancelled.advance();
         OrderState saved = cancelled.getState();
         cancelled.cancel();

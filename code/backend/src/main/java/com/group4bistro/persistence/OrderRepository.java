@@ -25,6 +25,13 @@ public interface OrderRepository {
     /** The highest number among stored order ids (ORD-1004 gives 1004); 0 when there are none. */
     int findHighestOrderNumber();
 
+    /**
+     * Hands out the number for a new order: from 1001, after every stored
+     * order's number, and never the same number twice, even to several running
+     * copies of the app that share the storage.
+     */
+    int nextOrderNumber();
+
     /** Records when the order reached the kitchen, or null once it is no longer there. */
     void saveSentAt(String orderId, Instant sentAt);
 

@@ -19,6 +19,7 @@ public class InMemoryOrderRepository implements OrderRepository {
 
     private final Map<String, Order> orders = new LinkedHashMap<>();
     private final Map<String, Instant> sentAt = new LinkedHashMap<>();
+    private int lastNumber = 1000;
 
     @Override
     public synchronized Order save(Order order) {
@@ -42,6 +43,12 @@ public class InMemoryOrderRepository implements OrderRepository {
                 .mapToInt(id -> OrderBuilder.numberOf(id).orElse(0))
                 .max()
                 .orElse(0);
+    }
+
+    @Override
+    public synchronized int nextOrderNumber() {
+        lastNumber = Math.max(lastNumber, findHighestOrderNumber()) + 1;
+        return lastNumber;
     }
 
     @Override

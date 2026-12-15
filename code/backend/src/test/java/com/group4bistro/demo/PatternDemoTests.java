@@ -62,6 +62,7 @@ public class PatternDemoTests {
     private static class DatabaseLikeOrderRepository implements OrderRepository {
 
         private final Map<String, Order> rows = new LinkedHashMap<>();
+        private int numbersHandedOut = 0;
 
         @Override
         public Order save(Order order) {
@@ -92,6 +93,11 @@ public class PatternDemoTests {
         @Override
         public int findHighestOrderNumber() {
             return 0;
+        }
+
+        @Override
+        public int nextOrderNumber() {
+            return 1001 + rows.size() + numbersHandedOut++;
         }
 
         @Override

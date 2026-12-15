@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntSupplier;
 
 /**
  * Builder pattern: the builder.
@@ -31,6 +32,7 @@ public class OrderBuilder {
     private String customerName = "";
     private final List<OrderItem> items = new ArrayList<>();
     private String notes = "";
+    private IntSupplier numbers = NEXT_ID::getAndIncrement;
 
     public OrderBuilder forTable(int tableNumber) {
         this.tableNumber = tableNumber;
@@ -56,8 +58,22 @@ public class OrderBuilder {
     }
 
     /**
+     * Takes the order number from the given source instead of the builder's
+     * own counter, which only knows the orders built in this run of the app.
+     * Storage shared by several running copies of the app hands out numbers
+     * this way, so no two of them build orders with the same id.
+     */
+    public OrderBuilder numberedBy(IntSupplier numbers) {
+        if (numbers == null) {
+            throw new IllegalArgumentException("An order needs a source of order numbers");
+        }
+        this.numbers = numbers;
+        return this;
+    }
+
+    /**
      * Validates the collected parts and creates the Order with a fresh id
-     * such as ORD-1001. An id is only used up when the build succeeds.
+     * such as ORD-1001. A number is only taken once the parts are valid.
      */
     public Order build() {
         if (tableNumber <= 0) {
@@ -66,17 +82,12 @@ public class OrderBuilder {
         if (items.isEmpty()) {
             throw new IllegalArgumentException("An order needs at least one item");
         }
-        String id = ID_PREFIX + NEXT_ID.getAndIncrement();
-        return new Order(id, tableNumber, customerName, items, notes);
+        return new Order(idFor(numbers.getAsInt()), tableNumber, customerName, items, notes);
     }
 
-    /**
-     * Continues numbering after the highest order number already in use, for
-     * orders kept from an earlier run. Numbering only ever moves forward, so an
-     * id is never handed out twice.
-     */
-    public static void continueNumberingAfter(int lastNumber) {
-        NEXT_ID.accumulateAndGet(lastNumber + 1, Math::max);
+    /** The order id for a number: 1001 gives ORD-1001. */
+    public static String idFor(long number) {
+        return ID_PREFIX + number;
     }
 
     /** The number in an order id such as ORD-1001, or empty for an id in another format. */

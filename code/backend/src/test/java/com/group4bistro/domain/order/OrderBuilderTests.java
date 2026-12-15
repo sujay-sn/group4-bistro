@@ -4,6 +4,7 @@ import com.group4bistro.domain.menu.BeverageFactory;
 import org.junit.jupiter.api.Test;
 
 import java.util.OptionalInt;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -47,14 +48,24 @@ public class OrderBuilderTests {
     }
 
     @Test
-    public void numberingContinuesAfterAGivenNumberAndNeverGoesBack() {
-        int last = OrderBuilder.numberOf(new OrderBuilder().forTable(1).addItem(lemonade).build().getId()).orElseThrow();
+    public void numberedByTakesTheNumberFromTheGivenSource() {
+        Order order = new OrderBuilder().numberedBy(() -> 4321).forTable(1).addItem(lemonade).build();
+        assertEquals("ORD-4321", order.getId());
+    }
 
-        OrderBuilder.continueNumberingAfter(last + 500);
-        assertEquals("ORD-" + (last + 501), new OrderBuilder().forTable(1).addItem(lemonade).build().getId());
+    @Test
+    public void aBuildThatFailsTakesNoNumber() {
+        AtomicInteger taken = new AtomicInteger();
+        OrderBuilder empty = new OrderBuilder().numberedBy(taken::incrementAndGet).forTable(1);
 
-        OrderBuilder.continueNumberingAfter(5);
-        assertEquals("ORD-" + (last + 502), new OrderBuilder().forTable(1).addItem(lemonade).build().getId());
+        assertThrows(IllegalArgumentException.class, empty::build);
+        assertEquals(0, taken.get());
+    }
+
+    @Test
+    public void idForPutsThePrefixOnANumber() {
+        assertEquals("ORD-1001", OrderBuilder.idFor(1001));
+        assertEquals(OptionalInt.of(1001), OrderBuilder.numberOf(OrderBuilder.idFor(1001)));
     }
 
     @Test

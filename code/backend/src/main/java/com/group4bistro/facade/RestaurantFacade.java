@@ -134,7 +134,7 @@ public class RestaurantFacade {
      *         a table number below 1, or an order with no items
      */
     public Order placeOrder(int tableNumber, String customerName, String notes, List<OrderLine> lines) {
-        OrderBuilder builder = new OrderBuilder()
+        OrderBuilder builder = newOrderBuilder()
                 .forTable(tableNumber)
                 .customer(customerName)
                 .notes(notes);
@@ -144,6 +144,15 @@ public class RestaurantFacade {
             }
         }
         return orderRepository.save(builder.build());
+    }
+
+    /**
+     * A new OrderBuilder (Builder) whose orders are numbered by the order
+     * repository, so every order gets a number no other order has, even when
+     * several copies of the app share one database.
+     */
+    public OrderBuilder newOrderBuilder() {
+        return new OrderBuilder().numberedBy(orderRepository::nextOrderNumber);
     }
 
     /** Every add-on a dish can be ordered with, for the waiter screen. */
@@ -320,14 +329,13 @@ public class RestaurantFacade {
 
     /**
      * Picks up where the last run stopped, for storage that outlives a restart
-     * (a database). New orders continue numbering after the highest stored
-     * one, and orders that were still in the kitchen go back on its ticket
-     * list in the order they arrived, with their original times. The kitchen's
+     * (a database). Orders that were still in the kitchen go back on its
+     * ticket list in the order they arrived, with their original times. (New
+     * order numbers need nothing here: the repository hands them out.) The kitchen's
      * undo history is not kept, so after a restart there is nothing to undo.
      * Called once at startup; with fresh storage it changes nothing.
      */
     public void resumeFromStorage() {
-        OrderBuilder.continueNumberingAfter(orderRepository.findHighestOrderNumber());
         // Earliest sent first; the sort is stable, so orders sent in the same instant keep their order.
         orderRepository.findSentTimes().entrySet().stream()
                 .sorted(Map.Entry.comparingByValue())
